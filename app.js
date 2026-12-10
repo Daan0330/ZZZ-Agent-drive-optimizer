@@ -88,7 +88,7 @@ function saveOptimizerConfig(){
  cfg.includeOtherCharacters=$("#include-other")?.checked||false;
  persist();
 }
-$("#optimizer-panel").addEventListener("change",e=>{if(e.target.matches("input"))saveOptimizerConfig()});
+$("#optimizer-panel").addEventListener("change",e=>{if(e.target.matches("input,select"))saveOptimizerConfig()});
 $("#optimizer-panel").addEventListener("click",async e=>{
  const adoptButton=e.target.closest("[data-adopt-result]");
  if(adoptButton){
