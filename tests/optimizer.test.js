@@ -77,4 +77,12 @@ const excludedResult=O.optimize({
 });
 assert.equal(excludedResult.ok,false,"excluding a required slot should stop the search");
 
+
+const uiAliasBuild=build.map((d,i)=>({...d,id:"ui-"+i,subs:[
+  {id:"cr",count:1},{id:"cd",count:1},{id:"ap",count:1},{id:"pen",count:1}
+]}));
+assert.equal(O.validateBuild(uiAliasBuild).ok,true,"UI stat aliases should validate");
+assert.equal(O.getDiscTotals(uiAliasBuild).cr_pct,28.8,"UI CR aliases should contribute to panel totals");
+const aliasMainConflict={...uiAliasBuild[3],main:"cr",subs:[{id:"cr",count:1},{id:"cd",count:1},{id:"ap",count:1},{id:"pen",count:1}]};
+assert.equal(O.validateBuild([...uiAliasBuild.slice(0,3),aliasMainConflict,...uiAliasBuild.slice(4)]).ok,false,"main/substat alias duplicates must be rejected");
 console.log("optimizer core tests passed");
