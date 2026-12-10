@@ -28,6 +28,8 @@ const mainStatProbe=O.getDiscTotals([
   {slot:6,main:"am",subs:[]}
 ]);
 assert.equal(mainStatProbe.ap_flat,92,"slot 4 anomaly proficiency main stat should be +92 flat");
+assert.equal(O.getDiscTotals([{slot:5,main:"dmg_fire",subs:[]},{slot:6,main:"er",subs:[]}]).dmg_fire,30);
+assert.equal(O.getDiscTotals([{slot:5,main:"dmg_fire",subs:[]},{slot:6,main:"er",subs:[]}]).er_pct,60);
 assert.equal(mainStatProbe.pen_ratio,24,"slot 5 penetration ratio main stat should be +24%");
 assert.equal(mainStatProbe.am_pct,30,"slot 6 anomaly mastery main stat should be +30%");
 
