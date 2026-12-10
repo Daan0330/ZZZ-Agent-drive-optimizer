@@ -156,7 +156,7 @@
     for(let slot=1;slot<=6;slot++) bySlot[slot]=pool.filter(d=>Number(d.slot)===slot);
     if([1,2,3,4,5,6].some(slot=>!bySlot[slot].length)) return {ok:false,reason:"可用庫存缺少至少一個位置的驅動盤",results:[]};
     const weightMap={}; for(const id of enabledStats) weightMap[id]=Number(weights[id]||0);
-    const weightOrder=[...enabledStats].sort((a,b)=>(weightMap[b]||0)-(weightMap[a]||0)||a.localeCompare(b));
+    const weightOrder=[...new Set(enabledStats.map(canonicalStatId))].sort((a,b)=>{const wa=weightMap[a]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===a)]??0;const wb=weightMap[b]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===b)]??0;return wb-wa||a.localeCompare(b)});
     const limit=Math.max(1,Number(topN)||10),global=[]; let examined=0,passed=0;
     for(const pair of pairs){
       const pairTop=[],selected=[];
