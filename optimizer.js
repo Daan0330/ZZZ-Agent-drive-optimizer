@@ -23,7 +23,7 @@
     1: { hp_flat:{key:"hp_flat",value:2200} },
     2: { atk_flat:{key:"atk_flat",value:316} },
     3: { def_flat:{key:"def_flat",value:184} },
-    4: { hp_pct:{key:"hp_pct",value:30}, atk_pct:{key:"atk_pct",value:30}, def_pct:{key:"def_pct",value:48}, cr_pct:{key:"cr_pct",value:24}, cd_pct:{key:"cd_pct",value:48}, ap_flat:{key:"ap_flat",value:92} },
+    4: { hp_pct:{key:"hp_pct",value:30}, atk_pct:{key:"atk_pct",value:30}, def_pct:{key:"def_pct",value:48}, cr:{key:"cr_pct",value:24}, cd:{key:"cd_pct",value:48}, ap:{key:"ap_flat",value:92} },
     5: { hp_pct:{key:"hp_pct",value:30}, atk_pct:{key:"atk_pct",value:30}, def_pct:{key:"def_pct",value:48} },
     6: { hp_pct:{key:"hp_pct",value:30}, atk_pct:{key:"atk_pct",value:30}, def_pct:{key:"def_pct",value:48}, ap_flat:{key:"ap_flat",value:0} }
   });
