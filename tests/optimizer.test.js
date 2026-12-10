@@ -100,6 +100,37 @@ console.log("optimizer core tests passed");
   assert.equal(asyncResult.examined,searchResult.examined,"async search should examine the same number of builds");
   assert.equal(asyncResult.results[0].score,searchResult.results[0].score,"async and sync ranking should match");
 
+  // Expand every slot with a second legal candidate to exercise ranking across
+  // multiple combinations, not only the single-build happy path.
+  const expandedDiscs = build.flatMap((d,i)=>[
+    {...d,id:"multi-a-"+i},
+    {...d,id:"multi-b-"+i,subs:d.subs.map((s,j)=>({...s,count:j===0?Math.min(4,s.count+1):s.count}))}
+  ]);
+  const multiInput={
+    discs:expandedDiscs,character:"dan",
+    base:{hp:10000,atk:1000,def:887,ap:100,cr:5,cd:50},
+    weapon:{hp_pct:0,atk_pct:0,def_pct:0,ap_flat:0,cr_pct:0,cd_pct:0},
+    fourPieceSets:["星之碑"],twoPieceSets:["棘刺玫瑰"],
+    weights:{cr_pct:1,cd_pct:2,ap_flat:0,pen_flat:0},
+    enabledStats:["cr_pct","cd_pct"],topN:10
+  };
+  const multiSync=O.optimize(multiInput);
+  let progressCalls=0;
+  const multiAsync=await O.optimizeAsync(multiInput,{
+    yieldEvery:50,
+    onProgress:()=>{progressCalls++}
+  });
+  assert.equal(multiAsync.ok,true);
+  assert.equal(multiAsync.examined,multiSync.examined,"async and sync should examine identical combinations");
+  assert.equal(multiAsync.passed,multiSync.passed,"async and sync should accept identical builds");
+  assert.equal(multiAsync.results.length,multiSync.results.length,"async and sync should return the same Top N size");
+  assert.deepEqual(
+    multiAsync.results.map(x=>({id:x.stableId,score:x.score,panel:x.panel})),
+    multiSync.results.map(x=>({id:x.stableId,score:x.score,panel:x.panel})),
+    "async and sync Top N ranking should be identical"
+  );
+  assert.ok(progressCalls>0,"async search should report progress");
+
   const cancelled=await O.optimizeAsync({
     discs:build.map((d,i)=>({...d,id:"cancel-piece-"+i})),
     character:"dan",
