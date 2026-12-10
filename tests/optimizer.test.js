@@ -49,4 +49,32 @@ assert.equal(panelResult.panel.def,2733,"DEF example should round 2733.08 to 273
 assert.equal(panelResult.discTotals.def_pct,120,"48% slot 6 main plus 72% DEF substats");
 assert.equal(panelResult.discTotals.def_flat,30,"two flat DEF substats");
 
+
+const searchResult=O.optimize({
+  discs:build.map((d,i)=>({...d,id:"piece-"+i})),
+  character:"dan",
+  base:{hp:10000,atk:1000,def:887,ap:100,cr:5,cd:50},
+  weapon:{hp_pct:0,atk_pct:0,def_pct:0,ap_flat:0,cr_pct:0,cd_pct:0},
+  fourPieceSets:["星之碑"],
+  twoPieceSets:["棘刺玫瑰"],
+  weights:{cr_pct:1,cd_pct:2,ap_flat:0,pen_flat:0},
+  enabledStats:["cr_pct","cd_pct"],
+  constraints:{def:{enabled:true,min:1000,max:3000}},
+  topN:10
+});
+assert.equal(searchResult.ok,true);
+assert.equal(searchResult.results.length,1,"one legal six-disc combination should be found");
+assert.equal(searchResult.examined,1);
+assert.equal(searchResult.passed,1);
+assert.equal(searchResult.results[0].setPair.fourPiece,"星之碑");
+assert.equal(O.passesConstraints({def:999},{def:{min:1000}}),false);
+assert.equal(O.passesConstraints({def:1000},{def:{min:1000}}),true);
+const excludedResult=O.optimize({
+  discs:build.map((d,i)=>({...d,id:"piece-"+i})),
+  character:"dan",base:{hp:1,atk:1,def:1,ap:1,cr:1,cd:1},
+  weapon:{},fourPieceSets:["星之碑"],twoPieceSets:["棘刺玫瑰"],
+  excludedDiscIds:["piece-0"]
+});
+assert.equal(excludedResult.ok,false,"excluding a required slot should stop the search");
+
 console.log("optimizer core tests passed");
