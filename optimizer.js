@@ -19,6 +19,15 @@
     "星之碑": { def_pct: 16 }
   });
 
+  const MAIN_STATS = Object.freeze({
+    1: { hp_flat:{key:"hp_flat",value:2200} },
+    2: { atk_flat:{key:"atk_flat",value:316} },
+    3: { def_flat:{key:"def_flat",value:184} },
+    4: { hp_pct:{key:"hp_pct",value:30}, atk_pct:{key:"atk_pct",value:30}, def_pct:{key:"def_pct",value:48}, cr_pct:{key:"cr_pct",value:24}, cd_pct:{key:"cd_pct",value:48}, ap_flat:{key:"ap_flat",value:92} },
+    5: { hp_pct:{key:"hp_pct",value:30}, atk_pct:{key:"atk_pct",value:30}, def_pct:{key:"def_pct",value:48} },
+    6: { hp_pct:{key:"hp_pct",value:30}, atk_pct:{key:"atk_pct",value:30}, def_pct:{key:"def_pct",value:48}, ap_flat:{key:"ap_flat",value:0} }
+  });
+
   const SUBSTAT_VALUES = Object.freeze({
     hp_flat: 112, atk_flat: 19, def_flat: 15,
     hp_pct: 3, atk_pct: 3, def_pct: 4.8,
@@ -63,7 +72,7 @@
   function getDiscTotals(discs) {
     const t = { hp_flat:0, atk_flat:0, def_flat:0, hp_pct:0, atk_pct:0, def_pct:0, cr_pct:0, cd_pct:0, ap_flat:0 };
     for (const d of discs) {
-      const main = (root.ZZZ_MAIN_STATS && root.ZZZ_MAIN_STATS[d.slot] || {})[d.main];
+      const main = (MAIN_STATS[d.slot] || {})[d.main];
       if (main && Object.hasOwn(t, main.key)) t[main.key] += main.value;
       for (const sub of d.subs) {
         const value = SUBSTAT_VALUES[sub.id];
@@ -124,7 +133,7 @@
   }
 
   root.ZZZOptimizer = Object.freeze({
-    SET_EFFECTS, SUBSTAT_VALUES, validateBuild, countSets, getSetBonuses,
+    SET_EFFECTS, MAIN_STATS, SUBSTAT_VALUES, validateBuild, countSets, getSetBonuses,
     getDiscTotals, calculatePanel, buildSetPairs, scoreBuild, compareScoredBuilds,
     roundHalfUp
   });
