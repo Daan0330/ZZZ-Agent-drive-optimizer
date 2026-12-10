@@ -161,15 +161,22 @@
     for(const pair of pairs){
       // Build slot-local candidates once per set pair. This avoids scanning every
       // inventory item at every DFS level when the inventory contains many sets.
-      const candidates={};
+      const candidates={},hasFour={},hasTwo={},suffixFour={},suffixTwo={};
       let possibleFourSlots=0,possibleTwoSlots=0,possibleAnySlots=0;
       for(let slot=1;slot<=6;slot++){
         candidates[slot]=bySlot[slot].filter(d=>d.set===pair.fourPiece||d.set===pair.twoPiece);
-        const hasFour=candidates[slot].some(d=>d.set===pair.fourPiece);
-        const hasTwo=candidates[slot].some(d=>d.set===pair.twoPiece);
-        if(hasFour)possibleFourSlots++;
-        if(hasTwo)possibleTwoSlots++;
-        if(hasFour||hasTwo)possibleAnySlots++;
+        hasFour[slot]=candidates[slot].some(d=>d.set===pair.fourPiece);
+        hasTwo[slot]=candidates[slot].some(d=>d.set===pair.twoPiece);
+        if(hasFour[slot])possibleFourSlots++;
+        if(hasTwo[slot])possibleTwoSlots++;
+        if(hasFour[slot]||hasTwo[slot])possibleAnySlots++;
+      }
+      // Precompute suffix feasibility once; DFS no longer rescans candidate
+      // arrays at every node just to count which future slots can hold a set.
+      suffixFour[7]=0;suffixTwo[7]=0;
+      for(let slot=6;slot>=1;slot--){
+        suffixFour[slot]=suffixFour[slot+1]+(hasFour[slot]?1:0);
+        suffixTwo[slot]=suffixTwo[slot+1]+(hasTwo[slot]?1:0);
       }
       // A valid build needs four distinct slots available to the 4pc set
       // and two distinct slots available to the 2pc set.
@@ -178,18 +185,12 @@
       const visit=(slot,fourCount,twoCount)=>{
         const remaining=7-slot;
         if(fourCount>4||twoCount>2||fourCount+remaining<4||twoCount+remaining<2)return;
-        if(slot<=6){
-          let futureFour=0,futureTwo=0;
-          for(let next=slot;next<=6;next++){
-            if(candidates[next].some(d=>d.set===pair.fourPiece))futureFour++;
-            if(candidates[next].some(d=>d.set===pair.twoPiece))futureTwo++;
-          }
-          if(fourCount+futureFour<4||twoCount+futureTwo<2)return;
-        }
+        if(slot<=6&&(fourCount+suffixFour[slot]<4||twoCount+suffixTwo[slot]<2))return;
         if(slot===7){
           if(fourCount!==4||twoCount!==2)return;
           examined++;
-          if(!validateBuild(selected).ok)return;
+          // Each slot contributes exactly one unique inventory record. Inventory
+          // validation already enforces each disc's four valid substats.
           const result=calculatePanel(character,base,weapon,selected);
           if(!result.ok||!passesConstraints(result.panel,constraints))return;
           passed++;
