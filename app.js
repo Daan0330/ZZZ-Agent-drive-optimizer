@@ -67,7 +67,7 @@ function renderOptimizer(){
  const constraintRows=PANEL_STATS.map(([id,label])=>{const r=cfg.constraints[id]||{enabled:false,min:"",max:""};return '<div class="constraint-row"><label><input type="checkbox" data-constraint-enabled="'+id+'" '+(r.enabled?"checked":"")+'>'+label+'</label><input type="number" step="any" data-constraint-min="'+id+'" value="'+esc(r.min??"")+'" placeholder="最低"><input type="number" step="any" data-constraint-max="'+id+'" value="'+esc(r.max??"")+'" placeholder="最高"></div>'}).join("");
  const baseReady=Object.values(state.characters[c].base).every(v=>v!==""&&Number.isFinite(Number(v)))&&Object.values(state.characters[c].weapon).every(v=>v!==""&&Number.isFinite(Number(v)));
  const result=state.optimizerResults&&state.optimizerResults.character===c?state.optimizerResults.result:null;
- const resultHtml=!result?"":!result.results.length?'<p class="muted">'+esc(result.reason||"沒有找到符合條件的配裝")+'</p>':result.results.map((item,i)=>'<article class="result-card"><div class="result-head"><strong>#'+(i+1)+'　'+esc(item.setPair.fourPiece)+' × '+esc(item.setPair.twoPiece)+'</strong><span class="score">分數 '+Number(item.score).toFixed(2)+'</span></div><div class="stat-results">'+PANEL_STATS.map(([id,label])=>'<div><span>'+label+'</span><strong>'+item.panel[id]+'</strong></div>').join("")+'</div><div class="result-discs">'+[1,2,3,4,5,6].map(n=>{const d=item.discs.find(x=>Number(x.slot)===n);const m=(MAIN[n]||[]).find(x=>x[0]===d.main);return '<div class="result-disc"><b>位置 '+n+' · '+esc(d.set)+'</b><span>主屬性：'+esc(m?.[1]||d.main)+'</span><small>'+d.subs.map(sub=>{const st=STATS.find(x=>x.id===sub.id);return esc(st?.name||sub.id)+' +'+(1+sub.count)}).join(" / ")+'</small></div>'}).join("")+'</div></article>').join("");
+ const resultHtml=!result?"":!result.results.length?'<p class="muted">'+esc(result.reason||"沒有找到符合條件的配裝")+'</p>':result.results.map((item,i)=>'<article class="result-card"><div class="result-head"><strong>#'+(i+1)+'　'+esc(item.setPair.fourPiece)+' × '+esc(item.setPair.twoPiece)+'</strong><span class="score">分數 '+Number(item.score).toFixed(2)+'</span></div><button class="primary full-button" data-adopt-result="'+i+'">採用此配裝</button><div class="stat-results">'+PANEL_STATS.map(([id,label])=>'<div><span>'+label+'</span><strong>'+item.panel[id]+'</strong></div>').join("")+'</div><div class="result-discs">'+[1,2,3,4,5,6].map(n=>{const d=item.discs.find(x=>Number(x.slot)===n);const m=(MAIN[n]||[]).find(x=>x[0]===d.main);return '<div class="result-disc"><b>位置 '+n+' · '+esc(d.set)+'</b><span>主屬性：'+esc(m?.[1]||d.main)+'</span><small>'+d.subs.map(sub=>{const st=STATS.find(x=>x.id===sub.id);return esc(st?.name||sub.id)+' +'+(1+sub.count)}).join(" / ")+'</small></div>'}).join("")+'</div></article>').join("");
  $("#optimizer-panel").innerHTML='<div class="character-switch"><button class="character '+(c==="wan"?"active":"")+'" data-opt-character="wan">挽晝</button><button class="character '+(c==="dan"?"active":"")+'" data-opt-character="dan">蕾米埃爾·丹</button></div><section class="panel"><h3>套裝組合</h3><p class="muted">每次搜尋固定使用一組四件套＋一組兩件套；會逐組搜尋，再合併排名。</p><div class="set-select-grid"><div><b>四件套候選</b>'+checks(SETS,cfg.fourPieceSets,"four")+'</div><div><b>兩件套候選</b>'+checks(SETS,cfg.twoPieceSets,"two")+'</div></div></section><section class="panel"><h3>副屬性權重</h3><p class="muted">目前是暫定等權重 1，可自行修改；取消勾選的屬性不參與分數。</p><div class="weight-grid">'+weightRows+'</div></section><section class="panel"><h3>面板硬性條件</h3><p class="muted">只有勾選的條件會啟用；最低與最高可只填一側。</p>'+constraintRows+'</section><section class="panel"><h3>搜尋範圍</h3><label class="check-option"><input type="checkbox" id="include-other" '+(cfg.includeOtherCharacters?"checked":"")+'>也納入另一位角色目前已指派的驅動盤（不會更動原指派）</label><p class="muted">'+(baseReady?"角色面板資料已完整。":"請先到「角色配裝」填妥基礎面板與武器額外加成。")+'</p><button id="run-optimizer" class="primary full-button" '+(!baseReady?"disabled":"")+'>開始搜尋 Top 10</button><p id="optimizer-run-status" class="muted"></p></section><section class="panel"><h3>最佳化結果</h3><p class="muted">'+(result?("檢查 "+result.examined+" 組合法；符合條件 "+result.passed+" 組。"):"尚未執行搜尋。")+'</p>'+resultHtml+'</section>';
 }
 function saveOptimizerConfig(){
@@ -82,6 +82,32 @@ function saveOptimizerConfig(){
 }
 $("#optimizer-panel").addEventListener("change",e=>{if(e.target.matches("input"))saveOptimizerConfig()});
 $("#optimizer-panel").addEventListener("click",e=>{
+ const adoptButton=e.target.closest("[data-adopt-result]");
+ if(adoptButton){
+  const c=state.character,result=state.optimizerResults?.character===c?state.optimizerResults.result:null;
+  const item=result?.results?.[Number(adoptButton.dataset.adoptResult)];
+  if(!item)return;
+  const next={...state.assignments[c]},incoming=item.discs;
+  const incomingIds=new Set(incoming.map(d=>d.id));
+  const displaced=[];
+  for(const [owner,slots] of Object.entries(state.assignments))for(const [slot,id] of Object.entries(slots)){
+   if(incomingIds.has(id)&&owner!==c)displaced.push({owner,slot,id});
+  }
+  const oldCurrent=Object.entries(next).filter(([slot,id])=>!incomingIds.has(id));
+  const summary=[];
+  if(oldCurrent.length)summary.push("目前角色將更換 "+oldCurrent.length+" 個位置");
+  if(displaced.length)summary.push("將從另一角色移出 "+displaced.length+" 件已指派驅動盤");
+  const detail=displaced.map(x=>(x.owner==="wan"?"挽晝":"蕾米埃爾·丹")+" 的位置 "+x.slot).join("、");
+  if(!confirm("確定採用這組配裝？\n"+(summary.join("；")||"將更新目前角色六個位置")+(detail?"\n需移出的指派："+detail:"")+"\n此操作會直接更新角色指派。"))return;
+  const updated={...state.assignments,wan:{...state.assignments.wan},dan:{...state.assignments.dan}};
+  for(const slots of Object.values(updated))for(const [slot,id] of Object.entries(slots))if(incomingIds.has(id))delete slots[slot];
+  updated[c]={};
+  for(const d of incoming)updated[c][String(d.slot)]=d.id;
+  state.assignments=updated;
+  persist();renderAll();
+  alert("配裝已採用。");
+  return;
+ }
  const charButton=e.target.closest("[data-opt-character]");
  if(charButton){state.character=charButton.dataset.optCharacter;document.querySelectorAll(".character[data-character]").forEach(x=>x.classList.toggle("active",x.dataset.character===state.character));renderCharacter();renderOptimizer();return}
  if(e.target.id!=="run-optimizer")return;
