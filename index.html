@@ -26,7 +26,7 @@
         <input id="search" type="search" placeholder="搜尋套裝名稱…" autocomplete="off">
         <select id="usage-filter" aria-label="使用狀態"><option value="all">全部狀態</option><option value="unused">未使用</option><option value="used">使用中</option></select>
       </div>
-      <div id="inventory-count" class="muted"></div>
+      <div class="backup-tools"><div id="inventory-count" class="muted"></div><div class="backup-actions"><button id="export-backup" class="secondary small-btn">匯出備份</button><button id="import-backup" class="secondary small-btn">匯入備份</button><input id="backup-file" type="file" accept="application/json,.json" hidden></div></div>
       <div id="disc-list" class="disc-list"></div>
       <div id="empty-state" class="empty">目前還沒有驅動盤<br><small>點選「新增」建立第一筆資料</small></div>
     </section>
