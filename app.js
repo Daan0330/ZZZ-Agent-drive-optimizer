@@ -25,8 +25,11 @@ function validateForm(){const rows=[...$("#sub-fields").querySelectorAll(".sub-r
 function openForm(id=null){state.editing=id;buildForm(id?state.discs.find(d=>d.id===id):null);$("#disc-dialog").showModal()}
 function closeForm(){$("#disc-dialog").close();state.editing=null}
 $("#add-disc").onclick=()=>openForm();$("#close-dialog").onclick=closeForm;$("#cancel-form").onclick=closeForm;
-$("#slot").onchange=()=>{updateMain();$("#sub-fields").querySelectorAll(".sub-stat").forEach(x=>x.value="");validateForm()};
-$("#main").onchange=validateForm;$("#sub-fields").addEventListener("change",validateForm);$("#sub-fields").addEventListener("input",validateForm);
+function clearSubstats(){ $("#sub-fields").querySelectorAll(".sub-row").forEach(r=>{r.querySelector(".sub-stat").value="";r.querySelector(".sub-count").value="0"}) }
+function confirmReset(){const has=[...$("#sub-fields").querySelectorAll(".sub-stat")].some(x=>x.value);if(has&&!confirm("變更套裝、位置或主屬性會清除四個副屬性，確定繼續？"))return false;clearSubstats();return true}
+$("#set").onchange=()=>{if(!confirmReset()){const old=state.editing?state.discs.find(d=>d.id===state.editing)?.set:SETS[0];$("#set").value=old||SETS[0]}validateForm()};
+$("#slot").onchange=()=>{if(!confirmReset()){const old=state.editing?state.discs.find(d=>d.id===state.editing)?.slot:"";$("#slot").value=old||"";return}updateMain();validateForm()};
+$("#main").onchange=()=>{if(!confirmReset()){const old=state.editing?state.discs.find(d=>d.id===state.editing)?.main:"";$("#main").value=old||""}validateForm()};$("#sub-fields").addEventListener("change",validateForm);$("#sub-fields").addEventListener("input",validateForm);
 $("#disc-form").onsubmit=e=>{e.preventDefault();if(!validateForm())return;const subs=[...$("#sub-fields").querySelectorAll(".sub-row")].map(r=>({id:r.querySelector(".sub-stat").value,count:Number(r.querySelector(".sub-count").value)}));const disc={id:state.editing||("d"+Date.now()+Math.random().toString(16).slice(2,6)),set:$("#set").value,slot:Number($("#slot").value),main:$("#main").value,subs,updatedAt:Date.now()};if(state.editing)state.discs=state.discs.map(d=>d.id===state.editing?disc:d);else state.discs.unshift(disc);persist();closeForm();renderAll()};
 $("#disc-list").onclick=e=>{const edit=e.target.dataset.edit,del=e.target.dataset.delete;if(edit)openForm(edit);if(del&&confirm("確定刪除此驅動盤？")){state.discs=state.discs.filter(d=>d.id!==del);for(const a of Object.values(state.assignments))for(const [slot,id] of Object.entries(a))if(id===del)delete a[slot];persist();renderAll()}};
 $("#search").oninput=renderInventory;$("#usage-filter").onchange=renderInventory;
