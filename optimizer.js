@@ -132,9 +132,64 @@
     return String(a.stableId).localeCompare(String(b.stableId));
   }
 
+
+  function passesConstraints(panel, constraints) {
+    for (const [stat, rule] of Object.entries(constraints || {})) {
+      if (!rule || rule.enabled === false) continue;
+      const value = panel[stat];
+      if (value === undefined || !Number.isFinite(Number(value))) return false;
+      if (rule.min !== "" && rule.min != null && value < Number(rule.min)) return false;
+      if (rule.max !== "" && rule.max != null && value > Number(rule.max)) return false;
+    }
+    return true;
+  }
+
+  function optimize(input) {
+    const {discs,character,base,weapon,fourPieceSets,twoPieceSets,weights={},enabledStats=Object.keys(weights),constraints={},excludedDiscIds=[],topN=10}=input||{};
+    if (!Array.isArray(discs)||!base||!weapon) return {ok:false,reason:"缺少必要輸入資料",results:[]};
+    const pairs=buildSetPairs(fourPieceSets||[],twoPieceSets||[]);
+    if (!pairs.length) return {ok:false,reason:"請選擇不同的四件套與兩件套",results:[]};
+    const excluded=new Set(excludedDiscIds),pool=discs.filter(d=>!excluded.has(d.id)),bySlot={};
+    for(let slot=1;slot<=6;slot++) bySlot[slot]=pool.filter(d=>Number(d.slot)===slot);
+    if([1,2,3,4,5,6].some(slot=>!bySlot[slot].length)) return {ok:false,reason:"可用庫存缺少至少一個位置的驅動盤",results:[]};
+    const weightMap={}; for(const id of enabledStats) weightMap[id]=Number(weights[id]||0);
+    const weightOrder=[...enabledStats].sort((a,b)=>(weightMap[b]||0)-(weightMap[a]||0)||a.localeCompare(b));
+    const limit=Math.max(1,Number(topN)||10),global=[]; let examined=0,passed=0;
+    for(const pair of pairs){
+      const pairTop=[],selected=[];
+      const visit=(slot,fourCount,twoCount)=>{
+        const remaining=7-slot;
+        if(fourCount>4||twoCount>2||fourCount+remaining<4||twoCount+remaining<2)return;
+        if(slot===7){
+          if(fourCount!==4||twoCount!==2)return;
+          examined++;
+          if(!validateBuild(selected).ok)return;
+          const result=calculatePanel(character,base,weapon,selected);
+          if(!result.ok||!passesConstraints(result.panel,constraints))return;
+          passed++;
+          const scored=scoreBuild(selected,weightMap);
+          const item={stableId:selected.map(d=>String(d.id)).sort().join("|"),score:scored.score,tie:scored.tie,panel:result.panel,discs:selected.slice(),setPair:{...pair},discTotals:result.discTotals,setBonuses:result.setBonuses};
+          pairTop.push(item);pairTop.sort((a,b)=>compareScoredBuilds(a,b,weightOrder));if(pairTop.length>limit)pairTop.pop();
+          return;
+        }
+        for(const d of bySlot[slot]){
+          if(d.set!==pair.fourPiece&&d.set!==pair.twoPiece)continue;
+          const f=fourCount+(d.set===pair.fourPiece?1:0),t=twoCount+(d.set===pair.twoPiece?1:0);
+          if(f>4||t>2)continue;
+          selected.push(d);visit(slot+1,f,t);selected.pop();
+        }
+      };
+      visit(1,0,0);global.push(...pairTop);
+    }
+    global.sort((a,b)=>compareScoredBuilds(a,b,weightOrder));
+    const results=[],seen=new Set();
+    for(const item of global){if(seen.has(item.stableId))continue;seen.add(item.stableId);results.push(item);if(results.length>=limit)break;}
+    return {ok:true,results,examined,passed,pairCount:pairs.length,reason:results.length?"":"沒有符合套裝組合與硬性條件的配裝"};
+  }
+
   root.ZZZOptimizer = Object.freeze({
     SET_EFFECTS, MAIN_STATS, SUBSTAT_VALUES, validateBuild, countSets, getSetBonuses,
-    getDiscTotals, calculatePanel, buildSetPairs, scoreBuild, compareScoredBuilds,
+    getDiscTotals, calculatePanel, buildSetPairs, scoreBuild, compareScoredBuilds, passesConstraints, optimize,
     roundHalfUp
   });
 })(window);
