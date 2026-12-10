@@ -34,6 +34,8 @@
     cr_pct: 2.4, cd_pct: 4.8, ap_flat: 9, pen_flat: 9
   });
 
+  const STAT_ALIASES = Object.freeze({cr:"cr_pct",cd:"cd_pct",ap:"ap_flat",pen:"pen_flat"});
+  const canonicalStatId = id => STAT_ALIASES[id] || id;
   const roundHalfUp = value => Math.floor(value + 0.5);
 
   function validateBuild(discs) {
@@ -42,9 +44,9 @@
     if (slots.size !== 6 || [1,2,3,4,5,6].some(n => !slots.has(n))) return { ok: false, reason: "位置 1–6 必須各有一件驅動盤" };
     for (const disc of discs) {
       if (!Array.isArray(disc.subs) || disc.subs.length !== 4) return { ok: false, reason: "每件驅動盤必須有四個副屬性" };
-      const ids = disc.subs.map(s => s.id);
+      const ids = disc.subs.map(s => canonicalStatId(s.id));
       if (new Set(ids).size !== 4) return { ok: false, reason: "同一件驅動盤的副屬性不可重複" };
-      if (ids.includes(disc.main)) return { ok: false, reason: "主屬性不可與副屬性相同" };
+      if (ids.includes(canonicalStatId(disc.main))) return { ok: false, reason: "主屬性不可與副屬性相同" };
       const rolls = disc.subs.reduce((sum,s)=>sum+Number(s.count||0),0);
       if (rolls < 4 || rolls > 5) return { ok: false, reason: "副屬性強化次數總和必須為 4–5" };
     }
@@ -115,10 +117,10 @@
     let score = 0;
     const tie = {};
     for (const disc of discs) for (const sub of disc.subs) {
-      const weight = Number(weights[sub.id] || 0);
+      const weight = Number(weights[sub.id] ?? weights[canonicalStatId(sub.id)] ?? 0);
       const units = 1 + Number(sub.count || 0);
       score += units * weight;
-      tie[sub.id] = (tie[sub.id] || 0) + Number(sub.count || 0);
+      tie[canonicalStatId(sub.id)] = (tie[canonicalStatId(sub.id)] || 0) + Number(sub.count || 0);
     }
     return { score, tie };
   }
@@ -188,7 +190,7 @@
   }
 
   root.ZZZOptimizer = Object.freeze({
-    SET_EFFECTS, MAIN_STATS, SUBSTAT_VALUES, validateBuild, countSets, getSetBonuses,
+    SET_EFFECTS, MAIN_STATS, SUBSTAT_VALUES, STAT_ALIASES, canonicalStatId, validateBuild, countSets, getSetBonuses,
     getDiscTotals, calculatePanel, buildSetPairs, scoreBuild, compareScoredBuilds, passesConstraints, optimize,
     roundHalfUp
   });
