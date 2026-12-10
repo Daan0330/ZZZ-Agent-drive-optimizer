@@ -77,8 +77,9 @@
       const main = (MAIN_STATS[d.slot] || {})[d.main];
       if (main && Object.hasOwn(t, main.key)) t[main.key] += main.value;
       for (const sub of d.subs) {
-        const value = SUBSTAT_VALUES[sub.id];
-        if (value !== undefined && Object.hasOwn(t, sub.id)) t[sub.id] += value * (1 + Number(sub.count || 0));
+        const id = canonicalStatId(sub.id);
+        const value = SUBSTAT_VALUES[id];
+        if (value !== undefined && Object.hasOwn(t, id)) t[id] += value * (1 + Number(sub.count || 0));
       }
     }
     return t;
