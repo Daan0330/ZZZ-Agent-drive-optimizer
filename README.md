@@ -29,3 +29,13 @@ Repository 的 Settings → Pages → Build and deployment，將 Source 設為 D
 - 硬性條件篩選、權重設定與 Global Top 10 搜尋。
 - 歷史最佳化快照、批次管理與資料匯出／匯入。
 - 完整的跨裝置備份與同步方案。
+
+## 線上使用（GitHub Pages）
+
+第一次發佈需要在 GitHub 網站手動開啟一次 Pages：
+1. 開啟此 Repository 的 Settings → Pages。
+2. 在 Build and deployment 的 Source 選擇 **GitHub Actions**。
+3. 回到 Actions，確認 **Deploy to GitHub Pages** 工作流程成功完成。
+4. 成功後網址為：https://daan0330.github.io/ZZZ-Agent-drive-optimizer/
+
+之後推送到 main 分支會自動更新網站。此工具目前使用瀏覽器本機資料庫；不同瀏覽器或裝置不會自動同步，請定期匯出備份。
