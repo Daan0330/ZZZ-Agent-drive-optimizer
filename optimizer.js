@@ -101,7 +101,15 @@
     };
     panel.cr = roundHalfUp(panel.cr + (character === "wan" ? panel.cd * 0.35 : 0));
     panel.cd = roundHalfUp(panel.cd);
-    return { ok:true, panel, discTotals:d, setBonuses:s };
+    // These values are intentionally exposed as drive-disc contributions only.
+    // Their full character/weapon panel formulas are not yet modeled.
+    const discExtras = {
+      pen_ratio: d.pen_ratio,
+      dmg_phys: d.dmg_phys, dmg_fire: d.dmg_fire, dmg_ice: d.dmg_ice,
+      dmg_elec: d.dmg_elec, dmg_ether: d.dmg_ether, dmg_wind: d.dmg_wind,
+      am_pct: d.am_pct, er_pct: d.er_pct, impact_pct: d.impact_pct
+    };
+    return { ok:true, panel, discExtras, discTotals:d, setBonuses:s };
   }
 
   // Enumerates all legal 4pc + 2pc set pairs. The ranking layer is deliberately
