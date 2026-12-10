@@ -32,3 +32,6 @@
 
 /* Disc entry form: compact fixed-value selectors */
 .form-field{margin:12px 0}.form-label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}.slot-choices{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.slot-choice{padding:9px 4px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--muted);font-weight:700}.slot-choice.active{background:#3a3425;border-color:#78643a;color:var(--accent)}.main-fixed-label{display:block;padding:10px 0;color:var(--accent);font-size:13px;font-weight:700}
+
+/* Compact drive-disc form */
+#set{font-size:12px;padding:9px 8px}.main-fixed-label{margin:0 0 5px;font-size:13px}.sub-row input:focus{background:#302d23}
