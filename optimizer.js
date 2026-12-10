@@ -286,7 +286,7 @@
           if(!result.ok||!passesConstraints({...result.panel,...result.discExtras},constraints))return;
           passed++;
           const scored=scoreBuild(selected,weightMap);
-          const item={stableId:selected.map(d=>String(d.id)).sort().join("|"),score:scored.score,tie:scored.tie,panel:result.panel,discs:selected.slice(),setPair:{...pair},discTotals:result.discTotals,setBonuses:result.setBonuses};
+          const item={stableId:selected.map(d=>String(d.id)).sort().join("|"),score:scored.score,tie:scored.tie,scoreBreakdown:scored.byStat,panel:result.panel,discs:selected.slice(),setPair:{...pair},discTotals:result.discTotals,setBonuses:result.setBonuses};
           pairTop.push(item);pairTop.sort((a,b)=>compareScoredBuilds(a,b,weightOrder));if(pairTop.length>limit)pairTop.pop();
           return;
         }
