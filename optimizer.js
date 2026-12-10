@@ -159,10 +159,33 @@
     const weightOrder=[...new Set(enabledStats.map(canonicalStatId))].sort((a,b)=>{const wa=weightMap[a]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===a)]??0;const wb=weightMap[b]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===b)]??0;return wb-wa||a.localeCompare(b)});
     const limit=Math.max(1,Number(topN)||10),global=[]; let examined=0,passed=0;
     for(const pair of pairs){
+      // Build slot-local candidates once per set pair. This avoids scanning every
+      // inventory item at every DFS level when the inventory contains many sets.
+      const candidates={};
+      let possibleFourSlots=0,possibleTwoSlots=0,possibleAnySlots=0;
+      for(let slot=1;slot<=6;slot++){
+        candidates[slot]=bySlot[slot].filter(d=>d.set===pair.fourPiece||d.set===pair.twoPiece);
+        const hasFour=candidates[slot].some(d=>d.set===pair.fourPiece);
+        const hasTwo=candidates[slot].some(d=>d.set===pair.twoPiece);
+        if(hasFour)possibleFourSlots++;
+        if(hasTwo)possibleTwoSlots++;
+        if(hasFour||hasTwo)possibleAnySlots++;
+      }
+      // A valid build needs four distinct slots available to the 4pc set
+      // and two distinct slots available to the 2pc set.
+      if(possibleFourSlots<4||possibleTwoSlots<2||possibleAnySlots<6)continue;
       const pairTop=[],selected=[];
       const visit=(slot,fourCount,twoCount)=>{
         const remaining=7-slot;
         if(fourCount>4||twoCount>2||fourCount+remaining<4||twoCount+remaining<2)return;
+        if(slot<=6){
+          let futureFour=0,futureTwo=0;
+          for(let next=slot+1;next<=6;next++){
+            if(candidates[next].some(d=>d.set===pair.fourPiece))futureFour++;
+            if(candidates[next].some(d=>d.set===pair.twoPiece))futureTwo++;
+          }
+          if(fourCount+futureFour<4||twoCount+futureTwo<2)return;
+        }
         if(slot===7){
           if(fourCount!==4||twoCount!==2)return;
           examined++;
@@ -175,8 +198,7 @@
           pairTop.push(item);pairTop.sort((a,b)=>compareScoredBuilds(a,b,weightOrder));if(pairTop.length>limit)pairTop.pop();
           return;
         }
-        for(const d of bySlot[slot]){
-          if(d.set!==pair.fourPiece&&d.set!==pair.twoPiece)continue;
+        for(const d of candidates[slot]){
           const f=fourCount+(d.set===pair.fourPiece?1:0),t=twoCount+(d.set===pair.twoPiece?1:0);
           if(f>4||t>2)continue;
           selected.push(d);visit(slot+1,f,t);selected.pop();
