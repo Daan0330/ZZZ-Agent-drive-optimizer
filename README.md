@@ -41,3 +41,4 @@ Repository 的 Settings → Pages → Build and deployment，將 Source 設為 D
 之後推送到 main 分支會自動更新網站。此工具目前使用瀏覽器本機資料庫；不同瀏覽器或裝置不會自動同步，請定期匯出備份。
 
 網站部署由 `.github/workflows/pages.yml` 自動執行；每次更新 `main` 分支後會重新部署。
+
