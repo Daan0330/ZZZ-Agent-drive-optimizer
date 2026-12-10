@@ -147,7 +147,11 @@
     return true;
   }
 
-  function optimize(input) {
+  async function optimizeAsync(input, options={}) {
+    const onProgress=typeof options.onProgress==="function"?options.onProgress:()=>{};
+    const shouldCancel=typeof options.shouldCancel==="function"?options.shouldCancel:()=>false;
+    const yieldEvery=Math.max(50,Number(options.yieldEvery)||500);
+    let visited=0, currentPair=0, cancelled=false;
     const {discs,character,base,weapon,fourPieceSets,twoPieceSets,weights={},enabledStats=Object.keys(weights),constraints={},excludedDiscIds=[],topN=10}=input||{};
     if (!Array.isArray(discs)||!base||!weapon) return {ok:false,reason:"缺少必要輸入資料",results:[]};
     const pairs=buildSetPairs(fourPieceSets||[],twoPieceSets||[]);
@@ -159,6 +163,9 @@
     const weightOrder=[...new Set(enabledStats.map(canonicalStatId))].sort((a,b)=>{const wa=weightMap[a]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===a)]??0;const wb=weightMap[b]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===b)]??0;return wb-wa||a.localeCompare(b)});
     const limit=Math.max(1,Number(topN)||10),global=[]; let examined=0,passed=0;
     for(const pair of pairs){
+      if(shouldCancel()){cancelled=true;break;}
+      currentPair++;
+      onProgress({pair:currentPair,pairCount:pairs.length,examined,passed});
       // Build slot-local candidates once per set pair. This avoids scanning every
       // inventory item at every DFS level when the inventory contains many sets.
       const candidates={},hasFour={},hasTwo={},suffixFour={},suffixTwo={};
@@ -182,7 +189,14 @@
       // and two distinct slots available to the 2pc set.
       if(possibleFourSlots<4||possibleTwoSlots<2||possibleAnySlots<6)continue;
       const pairTop=[],selected=[];
-      const visit=(slot,fourCount,twoCount)=>{
+      const visit=async (slot,fourCount,twoCount)=>{
+        visited++;
+        if(visited%yieldEvery===0){
+          if(shouldCancel()){cancelled=true;return;}
+          onProgress({pair:currentPair,pairCount:pairs.length,examined,passed});
+          await new Promise(resolve=>setTimeout(resolve,0));
+          if(shouldCancel()){cancelled=true;return;}
+        }
         const remaining=7-slot;
         if(fourCount>4||twoCount>2||fourCount+remaining<4||twoCount+remaining<2)return;
         if(slot<=6&&(fourCount+suffixFour[slot]<4||twoCount+suffixTwo[slot]<2))return;
@@ -201,11 +215,15 @@
         for(const d of candidates[slot]){
           const f=fourCount+(d.set===pair.fourPiece?1:0),t=twoCount+(d.set===pair.twoPiece?1:0);
           if(f>4||t>2)continue;
-          selected.push(d);visit(slot+1,f,t);selected.pop();
+          selected.push(d);await visit(slot+1,f,t);selected.pop();
+          if(cancelled)return;
         }
       };
-      visit(1,0,0);global.push(...pairTop);
+      await visit(1,0,0);global.push(...pairTop);
+      onProgress({pair:currentPair,pairCount:pairs.length,examined,passed});
+      if(cancelled)break;
     }
+    if(cancelled)return {ok:false,cancelled:true,reason:"搜尋已取消",results:[],examined,passed,pairCount:pairs.length};
     global.sort((a,b)=>compareScoredBuilds(a,b,weightOrder));
     const results=[],seen=new Set();
     for(const item of global){if(seen.has(item.stableId))continue;seen.add(item.stableId);results.push(item);if(results.length>=limit)break;}
@@ -214,7 +232,7 @@
 
   root.ZZZOptimizer = Object.freeze({
     SET_EFFECTS, MAIN_STATS, SUBSTAT_VALUES, STAT_ALIASES, canonicalStatId, validateBuild, countSets, getSetBonuses,
-    getDiscTotals, calculatePanel, buildSetPairs, scoreBuild, compareScoredBuilds, passesConstraints, optimize,
+    getDiscTotals, calculatePanel, buildSetPairs, scoreBuild, compareScoredBuilds, passesConstraints, optimize, optimizeAsync,
     roundHalfUp
   });
 })(window);
