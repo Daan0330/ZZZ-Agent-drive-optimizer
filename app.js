@@ -2,7 +2,7 @@ const SETS = ["靈魂搖滾","激素龐克","自由藍調","啄木鳥電音","�
 const STATS = [
   {id:"hp_flat",name:"小生命",value:112},{id:"atk_flat",name:"小攻擊",value:19},{id:"def_flat",name:"小防禦",value:15},
   {id:"hp_pct",name:"大生命",value:3},{id:"atk_pct",name:"大攻擊",value:3},{id:"def_pct",name:"大防禦",value:4.8},
-  {id:"cr",name:"暴擊率",value:2.4},{id:"cd",name:"暴擊傷害",value:4.8},{id:"ap",name:"異常掌控",value:9},{id:"pen",name:"穿透值",value:9}
+  {id:"cr",name:"暴擊率",value:2.4},{id:"cd",name:"暴擊傷害",value:4.8},{id:"ap",name:"異常精通",value:9},{id:"pen",name:"穿透值",value:9}
 ];
 const MAIN = {
   1:[["hp_flat","生命值",2200]],2:[["atk_flat","攻擊力",316]],3:[["def_flat","防禦力",184]],
@@ -46,7 +46,7 @@ $("#search").oninput=renderInventory;$("#usage-filter").onchange=renderInventory
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab,.page").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("#"+b.dataset.page).classList.add("active")});
 document.querySelectorAll(".character").forEach(b=>b.onclick=()=>{state.character=b.dataset.character;document.querySelectorAll(".character").forEach(x=>x.classList.toggle("active",x===b));renderCharacter()});
 function renderCharacter(){
- const a=state.assignments[state.character],cfg=state.characters[state.character],names={hp:"生命值",atk:"攻擊力",def:"防禦力",ap:"異常掌控",cr:"暴擊率",cd:"暴擊傷害"},weaponNames={hp_pct:"生命值%",atk_pct:"攻擊力%",def_pct:"防禦力%",ap_flat:"異常掌控",cr_pct:"暴擊率%",cd_pct:"暴擊傷害%"};
+ const a=state.assignments[state.character],cfg=state.characters[state.character],names={hp:"生命值",atk:"攻擊力",def:"防禦力",ap:"異常精通",cr:"暴擊率",cd:"暴擊傷害"},weaponNames={hp_pct:"生命值%",atk_pct:"攻擊力%",def_pct:"防禦力%",ap_flat:"異常精通",cr_pct:"暴擊率%",cd_pct:"暴擊傷害%"};
  const fields=(group,labels)=>Object.entries(labels).map(([key,label])=>'<label class="stat-field">'+label+'<input type="number" step="any" min="0" data-config="'+group+'" data-key="'+key+'" value="'+esc(cfg[group][key]??"")+'" placeholder="輸入數值"></label>').join("");
  const discs=[1,2,3,4,5,6].map(n=>state.discs.find(x=>x.id===a[n])).filter(Boolean);
  const ready=discs.length===6&&Object.values(cfg.base).every(v=>v!==""&&Number.isFinite(Number(v)))&&Object.values(cfg.weapon).every(v=>v!==""&&Number.isFinite(Number(v)));
@@ -59,8 +59,8 @@ $("#character-panel").addEventListener("change",e=>{if(e.target.dataset.config)r
 $("#character-panel").onclick=e=>{if(e.target.id==="save-character-config"){persist();renderCharacter();alert("角色數值已儲存。");return}const add=e.target.dataset.addSlot,remove=e.target.dataset.removeSlot;if(add){const options=state.discs.filter(d=>!Object.values(state.assignments[state.character]).includes(d.id)&&!Object.entries(state.assignments).some(([c,a])=>c!==state.character&&Object.values(a).includes(d.id)));const eligible=options.filter(d=>d.slot===Number(add));if(!eligible.length){alert("目前沒有可指派的位置 "+add+" 驅動盤。");return}const choice=prompt("輸入要指派的驅動盤編號：\n"+eligible.map((d,i)=>i+": "+d.set+"（"+d.id.slice(-4)+"）").join("\n"));const d=eligible[Number(choice)];if(d){state.assignments[state.character][add]=d.id;persist();renderAll()}}if(remove){delete state.assignments[state.character][remove];persist();renderAll()}};
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
 
-const OPT_STATS=[["hp_flat","小生命"],["atk_flat","小攻擊"],["def_flat","小防禦"],["hp_pct","大生命"],["atk_pct","大攻擊"],["def_pct","大防禦"],["cr","暴擊率"],["cd","暴擊傷害"],["ap","異常掌控"],["pen","穿透值"]];
-const PANEL_STATS=[["hp","生命值"],["atk","攻擊力"],["def","防禦力"],["ap","異常掌控"],["cr","暴擊率"],["cd","暴擊傷害"]];
+const OPT_STATS=[["hp_flat","小生命"],["atk_flat","小攻擊"],["def_flat","小防禦"],["hp_pct","大生命"],["atk_pct","大攻擊"],["def_pct","大防禦"],["cr","暴擊率"],["cd","暴擊傷害"],["ap","異常精通"],["pen","穿透值"]];
+const PANEL_STATS=[["hp","生命值"],["atk","攻擊力"],["def","防禦力"],["ap","異常精通"],["cr","暴擊率"],["cd","暴擊傷害"]];
 function renderOptimizer(){
  const c=state.character,cfg=state.optimizer[c],other=c==="wan"?"dan":"wan";
  const checks=(arr,selected,type)=>arr.map(name=>'<label class="check-option"><input type="checkbox" data-opt="'+type+'" value="'+esc(name)+'" '+(selected.includes(name)?"checked":"")+'><span>'+esc(name)+'</span></label>').join("");
