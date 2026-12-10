@@ -5,18 +5,38 @@
   "use strict";
 
   const SET_EFFECTS = Object.freeze({
+    "獠牙重金屬": { dmg_phys: 10 },
+    "極地重金屬": { dmg_ice: 10 },
+    "雷暴重金屬": { dmg_elec: 10 },
+    "混沌重金屬": { dmg_ether: 10 },
+    "炎獄重金屬": { dmg_fire: 10 },
+    "搖擺爵士": { er_pct: 20 },
     "靈魂搖滾": { def_pct: 16 },
     "激素龐克": { atk_pct: 10 },
     "自由藍調": { ap_flat: 30 },
+    "震星迪斯科": { impact_pct: 6 },
+    "河豚電音": { pen_ratio: 8 },
     "啄木鳥電音": { cr_pct: 8 },
+    "原始龐克": {},
     "混沌爵士": { ap_flat: 30 },
     "靜聽嘉音": { atk_pct: 10 },
     "折枝劍歌": { cd_pct: 16 },
+    "如影相隨": {},
+    "法厄同之歌": { am_pct: 8 },
     "雲巋如我": { hp_pct: 10 },
+    "山大王": {},
+    "拂曉生花": {},
+    "月光騎士頌": { er_pct: 20 },
+    "滄浪行歌": { dmg_phys: 10 },
+    "流光詠嘆": { dmg_ether: 10 },
     "雪兔夢遊仙境": { hp_pct: 10 },
+    "囚徒手記": { dmg_ice: 10 },
+    "呼嘯沙龍": { dmg_wind: 10 },
+    "拂曉行紀": { dmg_ether: 10 },
     "讖羽之誓": { ap_flat: 30 },
     "棘刺玫瑰": { def_pct: 16 },
-    "星之碑": { def_pct: 16 }
+    "星之碑": { def_pct: 16 },
+    "赤翼夜曲": { er_pct: 20 }
   });
 
   const MAIN_STATS = Object.freeze({
