@@ -156,12 +156,12 @@
   }
 
   function optimize(input) {
-    const {discs,character,base,weapon,fourPieceSets,twoPieceSets,weights={},enabledStats=Object.keys(weights),constraints={},excludedDiscIds=[],topN=10}=input||{};
+    const {discs,character,base,weapon,fourPieceSets,twoPieceSets,weights={},enabledStats=Object.keys(weights),constraints={},mainStatFilters={},excludedDiscIds=[],topN=10}=input||{};
     if (!Array.isArray(discs)||!base||!weapon) return {ok:false,reason:"缺少必要輸入資料",results:[]};
     const pairs=buildSetPairs(fourPieceSets||[],twoPieceSets||[]);
     if (!pairs.length) return {ok:false,reason:"請選擇不同的四件套與兩件套",results:[]};
     const excluded=new Set(excludedDiscIds),pool=discs.filter(d=>!excluded.has(d.id)),bySlot={};
-    for(let slot=1;slot<=6;slot++) bySlot[slot]=pool.filter(d=>Number(d.slot)===slot);
+    for(let slot=1;slot<=6;slot++) bySlot[slot]=pool.filter(d=>Number(d.slot)===slot&&(!mainStatFilters[slot]||d.main===mainStatFilters[slot]));
     if([1,2,3,4,5,6].some(slot=>!bySlot[slot].length)) return {ok:false,reason:"可用庫存缺少至少一個位置的驅動盤",results:[]};
     const weightMap={}; for(const id of enabledStats) weightMap[id]=Number(weights[id]||0);
     const weightOrder=[...new Set(enabledStats.map(canonicalStatId))].sort((a,b)=>{const wa=weightMap[a]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===a)]??0;const wb=weightMap[b]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===b)]??0;return wb-wa||a.localeCompare(b)});
@@ -225,12 +225,12 @@
     const shouldCancel=typeof options.shouldCancel==="function"?options.shouldCancel:()=>false;
     const yieldEvery=Math.max(50,Number(options.yieldEvery)||500);
     let visited=0, currentPair=0, cancelled=false;
-    const {discs,character,base,weapon,fourPieceSets,twoPieceSets,weights={},enabledStats=Object.keys(weights),constraints={},excludedDiscIds=[],topN=10}=input||{};
+    const {discs,character,base,weapon,fourPieceSets,twoPieceSets,weights={},enabledStats=Object.keys(weights),constraints={},mainStatFilters={},excludedDiscIds=[],topN=10}=input||{};
     if (!Array.isArray(discs)||!base||!weapon) return {ok:false,reason:"缺少必要輸入資料",results:[]};
     const pairs=buildSetPairs(fourPieceSets||[],twoPieceSets||[]);
     if (!pairs.length) return {ok:false,reason:"請選擇不同的四件套與兩件套",results:[]};
     const excluded=new Set(excludedDiscIds),pool=discs.filter(d=>!excluded.has(d.id)),bySlot={};
-    for(let slot=1;slot<=6;slot++) bySlot[slot]=pool.filter(d=>Number(d.slot)===slot);
+    for(let slot=1;slot<=6;slot++) bySlot[slot]=pool.filter(d=>Number(d.slot)===slot&&(!mainStatFilters[slot]||d.main===mainStatFilters[slot]));
     if([1,2,3,4,5,6].some(slot=>!bySlot[slot].length)) return {ok:false,reason:"可用庫存缺少至少一個位置的驅動盤",results:[]};
     const weightMap={}; for(const id of enabledStats) weightMap[id]=Number(weights[id]||0);
     const weightOrder=[...new Set(enabledStats.map(canonicalStatId))].sort((a,b)=>{const wa=weightMap[a]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===a)]??0;const wb=weightMap[b]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===b)]??0;return wb-wa||a.localeCompare(b)});
