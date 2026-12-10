@@ -24,8 +24,8 @@
     2: { atk_flat:{key:"atk_flat",value:316} },
     3: { def_flat:{key:"def_flat",value:184} },
     4: { hp_pct:{key:"hp_pct",value:30}, atk_pct:{key:"atk_pct",value:30}, def_pct:{key:"def_pct",value:48}, cr:{key:"cr_pct",value:24}, cd:{key:"cd_pct",value:48}, ap:{key:"ap_flat",value:92} },
-    5: { hp_pct:{key:"hp_pct",value:30}, atk_pct:{key:"atk_pct",value:30}, def_pct:{key:"def_pct",value:48} },
-    6: { hp_pct:{key:"hp_pct",value:30}, atk_pct:{key:"atk_pct",value:30}, def_pct:{key:"def_pct",value:48}, ap_flat:{key:"ap_flat",value:0} }
+    5: { hp_pct:{key:"hp_pct",value:30}, atk_pct:{key:"atk_pct",value:30}, def_pct:{key:"def_pct",value:48}, pen_ratio:{key:"pen_ratio",value:24}, dmg_phys:{key:"dmg_phys",value:30}, dmg_fire:{key:"dmg_fire",value:30}, dmg_ice:{key:"dmg_ice",value:30}, dmg_elec:{key:"dmg_elec",value:30}, dmg_ether:{key:"dmg_ether",value:30}, dmg_wind:{key:"dmg_wind",value:30} },
+    6: { hp_pct:{key:"hp_pct",value:30}, atk_pct:{key:"atk_pct",value:30}, def_pct:{key:"def_pct",value:48}, am:{key:"am_pct",value:30}, er:{key:"er_pct",value:60}, impact:{key:"impact_pct",value:18} }
   });
 
   const SUBSTAT_VALUES = Object.freeze({
@@ -72,7 +72,7 @@
   }
 
   function getDiscTotals(discs) {
-    const t = { hp_flat:0, atk_flat:0, def_flat:0, hp_pct:0, atk_pct:0, def_pct:0, cr_pct:0, cd_pct:0, ap_flat:0 };
+    const t = { hp_flat:0, atk_flat:0, def_flat:0, hp_pct:0, atk_pct:0, def_pct:0, cr_pct:0, cd_pct:0, ap_flat:0, pen_ratio:0, dmg_phys:0, dmg_fire:0, dmg_ice:0, dmg_elec:0, dmg_ether:0, dmg_wind:0, am_pct:0, er_pct:0, impact_pct:0 };
     for (const d of discs) {
       const main = (MAIN_STATS[d.slot] || {})[d.main];
       if (main && Object.hasOwn(t, main.key)) t[main.key] += main.value;
