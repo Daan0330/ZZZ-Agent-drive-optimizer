@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#171923">
+  <meta name="description" content="絕區零驅動盤管理與配裝最佳化工具">
+  <title>ZZZ Agent Drive Optimizer</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div><div class="eyebrow">ZENLESS ZONE ZERO</div><h1>驅動盤管理器</h1></div>
+    <span class="version">Prototype 0.1</span>
+  </header>
+  <main id="app">
+    <nav class="tabs" aria-label="主要功能">
+      <button class="tab active" data-page="inventory">驅動盤庫存</button>
+      <button class="tab" data-page="characters">角色配裝</button>
+      <button class="tab" data-page="optimizer">最佳化</button>
+    </nav>
+    <section id="inventory" class="page active">
+      <div class="section-head"><div><p class="eyebrow">YOUR COLLECTION</p><h2>驅動盤庫存</h2></div><button id="add-disc" class="primary">＋ 新增</button></div>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="搜尋套裝名稱…" autocomplete="off">
+        <select id="usage-filter" aria-label="使用狀態"><option value="all">全部狀態</option><option value="unused">未使用</option><option value="used">使用中</option></select>
+      </div>
+      <div id="inventory-count" class="muted"></div>
+      <div id="disc-list" class="disc-list"></div>
+      <div id="empty-state" class="empty">目前還沒有驅動盤<br><small>點選「新增」建立第一筆資料</small></div>
+    </section>
+    <section id="characters" class="page">
+      <div class="section-head"><div><p class="eyebrow">AGENT LOADOUT</p><h2>角色配裝</h2></div></div>
+      <div class="character-switch">
+        <button class="character active" data-character="wan">挽晝</button>
+        <button class="character" data-character="dan">蕾米埃爾·丹</button>
+      </div>
+      <div id="character-panel"></div>
+    </section>
+    <section id="optimizer" class="page">
+      <div class="section-head"><div><p class="eyebrow">BUILD OPTIMIZER</p><h2>配裝最佳化</h2></div></div>
+      <div class="notice"><strong>核心計算模組開發中</strong><p>下一階段會接上六件驅動盤組合搜尋、角色面板計算、條件篩選與 Global Top 10。這裡先保留操作入口，避免用尚未驗證的結果誤導配裝。</p></div>
+      <div class="panel"><h3>目前資料狀態</h3><p id="optimizer-status" class="muted">讀取中…</p></div>
+    </section>
+  </main>
+  <dialog id="disc-dialog">
+    <form id="disc-form" method="dialog">
+      <div class="dialog-head"><div><p class="eyebrow">DRIVE DISC</p><h2 id="form-title">新增驅動盤</h2></div><button type="button" class="icon-btn" id="close-dialog" aria-label="關閉">✕</button></div>
+      <label>套裝<select id="set" required></select></label>
+      <label>位置<select id="slot" required><option value="">選擇位置</option><option value="1">位置 1</option><option value="2">位置 2</option><option value="3">位置 3</option><option value="4">位置 4</option><option value="5">位置 5</option><option value="6">位置 6</option></select></label>
+      <label>主屬性<select id="main" required></select></label>
+      <div class="sub-head"><h3>副屬性</h3><span class="muted">強化次數總和需為 4–5</span></div>
+      <div id="sub-fields"></div>
+      <p id="validation" class="validation" aria-live="polite"></p>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancel-form">取消</button><button type="submit" class="primary" id="save-disc">儲存</button></div>
+    </form>
+  </dialog>
+  <script src="./app.js"></script>
+</body>
+</html>
