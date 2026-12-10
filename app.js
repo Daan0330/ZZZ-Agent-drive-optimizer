@@ -102,7 +102,7 @@ $("#optimizer-panel").addEventListener("change",e=>{
   if(preset.weights)cfg.weights={...preset.weights};
   renderOptimizer();persist();return;
  }
- if(e.target.matches("[data-weight]"))state.optimizer[state.character].weightPreset="custom";
+ if(e.target.matches("[data-weight]")){state.optimizer[state.character].weightPreset="custom";const presetSelect=$("#optimizer-panel [data-weight-preset]");if(presetSelect)presetSelect.value="custom";}
  if(e.target.matches("input,select"))saveOptimizerConfig();
 });
 $("#optimizer-panel").addEventListener("click",async e=>{
