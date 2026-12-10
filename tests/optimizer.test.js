@@ -101,6 +101,9 @@ const mainFilterInput={
 assert.equal(O.optimize(mainFilterInput).results.length,0,"slot 4 main stat filter should reject a different main stat");
 mainFilterInput.mainStatFilters[4]="hp_pct";
 assert.equal(O.optimize(mainFilterInput).results.length,1,"slot 4 main stat filter should retain matching builds");
+const breakdownCheck=O.optimize({...mainFilterInput,weights:{cr:2,cd:1,ap:1,pen:1},enabledStats:["cr","cd","ap","pen"]}).results[0];
+assert.ok(breakdownCheck.scoreBreakdown.cr_pct,"optimizer results should expose per-stat score breakdown");
+assert.equal(breakdownCheck.scoreBreakdown.cr_pct.weight,2,"score breakdown should preserve the configured stat weight");
 const excludedResult=O.optimize({
   discs:build.map((d,i)=>({...d,id:"piece-"+i})),
   character:"dan",base:{hp:1,atk:1,def:1,ap:1,cr:1,cd:1},
