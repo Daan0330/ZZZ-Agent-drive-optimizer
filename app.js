@@ -97,7 +97,22 @@ function renderCharacter(){
 $("#character-panel").addEventListener("input",e=>{if(e.target.dataset.config){const {config,key}=e.target.dataset;state.characters[state.character][config][key]=e.target.value}});
 $("#character-panel").addEventListener("change",e=>{if(e.target.dataset.config)renderCharacter()});
 $("#character-panel").onclick=e=>{if(e.target.id==="save-character-config"){persist();renderCharacter();alert("角色數值已儲存。");return}const add=e.target.dataset.addSlot,remove=e.target.dataset.removeSlot;if(add){const options=state.discs.filter(d=>!Object.values(state.assignments[state.character]).includes(d.id)&&!Object.entries(state.assignments).some(([c,a])=>c!==state.character&&Object.values(a).includes(d.id)));const eligible=options.filter(d=>d.slot===Number(add));if(!eligible.length){alert("目前沒有可指派的位置 "+add+" 驅動盤。");return}const choice=prompt("輸入要指派的驅動盤編號：\n"+eligible.map((d,i)=>i+": "+d.set+"（"+d.id.slice(-4)+"）").join("\n"));const d=eligible[Number(choice)];if(d){state.assignments[state.character][add]=d.id;persist();renderAll()}}if(remove){delete state.assignments[state.character][remove];persist();renderAll()}};
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", async () => {
+    try {
+      const registration = await navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" });
+      registration.update().catch(() => {});
+      let refreshing = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (refreshing) return;
+        refreshing = true;
+        window.location.reload();
+      });
+    } catch (error) {
+      console.warn("Service Worker registration failed:", error);
+    }
+  });
+}
 
 const WEIGHT_PRESETS={
  custom:{label:"自訂權重",weights:null},
