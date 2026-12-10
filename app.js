@@ -33,10 +33,28 @@ function downloadBackup(){const blob=new Blob([JSON.stringify(backupPayload(),nu
 function validateBackup(value){
  const data=value?.format==="zzz-drive-optimizer-backup"&&value.version===1?value.data:value;
  if(!data||!Array.isArray(data.discs)||!data.assignments||!data.characters||!data.optimizer)throw new Error("檔案格式不正確，或不是支援的備份版本。");
- const ids=new Set();
- for(const d of data.discs){if(!d||typeof d.id!=="string"||ids.has(d.id)||!Number.isInteger(Number(d.slot))||Number(d.slot)<1||Number(d.slot)>6||!SETS.includes(d.set)||!Array.isArray(d.subs)||d.subs.length!==4)throw new Error("驅動盤資料有誤，已取消匯入。");ids.add(d.id)}
- for(const c of ["wan","dan"]){if(!data.assignments[c]||!data.characters[c]||!data.optimizer[c])throw new Error("角色或最佳化設定資料不完整。");for(const [slot,id] of Object.entries(data.assignments[c]))if(!["1","2","3","4","5","6"].includes(slot)||!ids.has(id))throw new Error("角色指派包含不存在的驅動盤。")}
- const assigned=[...Object.values(data.assignments.wan),...Object.values(data.assignments.dan)];if(new Set(assigned).size!==assigned.length)throw new Error("同一件驅動盤被重複指派，已取消匯入。");
+ const ids=new Set(),discById=new Map(),validStats=new Set(STATS.map(x=>x.id));
+ for(const d of data.discs){
+  const slot=Number(d?.slot),subs=d?.subs;
+  if(!d||typeof d.id!=="string"||!d.id.trim()||ids.has(d.id)||!Number.isInteger(slot)||slot<1||slot>6||!SETS.includes(d.set)||!Array.isArray(subs)||subs.length!==4||!(MAIN[slot]||[]).some(x=>x[0]===d.main))throw new Error("驅動盤基本資料或主屬性有誤，已取消匯入。");
+  const subIds=[];let rolls=0;
+  for(const sub of subs){
+   if(!sub||!validStats.has(sub.id)||!Number.isInteger(sub.count)||sub.count<0||sub.count>5)throw new Error("副屬性資料有誤，已取消匯入。");
+   subIds.push(sub.id);rolls+=1+sub.count;
+  }
+  if(new Set(subIds).size!==4||subIds.includes(d.main)||rolls<4||rolls>5)throw new Error("副屬性重複、與主屬性衝突，或強化次數不合法。");
+  ids.add(d.id);discById.set(d.id,d);
+ }
+ for(const c of ["wan","dan"]){
+  if(!data.assignments[c]||typeof data.assignments[c]!=="object"||!data.characters[c]||!data.optimizer[c])throw new Error("角色或最佳化設定資料不完整。");
+  for(const [slot,id] of Object.entries(data.assignments[c])){
+   const disc=discById.get(id);
+   if(!["1","2","3","4","5","6"].includes(slot)||!disc||Number(disc.slot)!==Number(slot))throw new Error("角色指派包含不存在或位置不符的驅動盤。");
+  }
+ }
+ const assigned=[...Object.values(data.assignments.wan),...Object.values(data.assignments.dan)];
+ if(new Set(assigned).size!==assigned.length)throw new Error("同一件驅動盤被重複指派，已取消匯入。");
+ if(data.history!==undefined&&!Array.isArray(data.history))throw new Error("歷史紀錄格式不正確。");
  return data;
 }
 async function importBackup(file){const parsed=JSON.parse(await file.text()),data=validateBackup(parsed);if(!confirm("匯入將完整取代目前這個瀏覽器中的庫存、角色配裝、最佳化設定與歷史紀錄。建議先匯出目前備份。確定繼續？"))return;state.discs=data.discs;state.assignments=data.assignments;state.characters={wan:{...DEFAULT_CHARACTER_DATA(),...data.characters.wan},dan:{...DEFAULT_CHARACTER_DATA(),...data.characters.dan}};state.optimizer={wan:{...DEFAULT_OPTIMIZER_CONFIG("wan"),...data.optimizer.wan},dan:{...DEFAULT_OPTIMIZER_CONFIG("dan"),...data.optimizer.dan}};state.history=Array.isArray(data.history)?data.history.slice(0,20):[];state.optimizerResults=null;await persist();renderAll();alert("備份匯入完成。")}
