@@ -124,14 +124,19 @@
 
   function scoreBuild(discs, weights) {
     let score = 0;
-    const tie = {};
+    const tie = {}, byStat = {};
     for (const disc of discs) for (const sub of disc.subs) {
-      const weight = Number(weights[sub.id] ?? weights[canonicalStatId(sub.id)] ?? 0);
+      const id = canonicalStatId(sub.id);
+      const weight = Number(weights[sub.id] ?? weights[id] ?? 0);
       const units = 1 + Number(sub.count || 0);
-      score += units * weight;
-      tie[canonicalStatId(sub.id)] = (tie[canonicalStatId(sub.id)] || 0) + Number(sub.count || 0);
+      const contribution = units * weight;
+      score += contribution;
+      tie[id] = (tie[id] || 0) + Number(sub.count || 0);
+      if (!byStat[id]) byStat[id] = { units:0, weight, contribution:0 };
+      byStat[id].units += units;
+      byStat[id].contribution += contribution;
     }
-    return { score, tie };
+    return { score, tie, byStat };
   }
 
   function compareScoredBuilds(a,b,weightOrder) {
@@ -202,7 +207,7 @@
           if(!result.ok||!passesConstraints({...result.panel,...result.discExtras},constraints))return;
           passed++;
           const scored=scoreBuild(selected,weightMap);
-          const item={stableId:selected.map(d=>String(d.id)).sort().join("|"),score:scored.score,tie:scored.tie,panel:result.panel,discs:selected.slice(),setPair:{...pair},discTotals:result.discTotals,setBonuses:result.setBonuses};
+          const item={stableId:selected.map(d=>String(d.id)).sort().join("|"),score:scored.score,tie:scored.tie,scoreBreakdown:scored.byStat,panel:result.panel,discs:selected.slice(),setPair:{...pair},discTotals:result.discTotals,setBonuses:result.setBonuses};
           pairTop.push(item);pairTop.sort((a,b)=>compareScoredBuilds(a,b,weightOrder));if(pairTop.length>limit)pairTop.pop();
           return;
         }
