@@ -22,6 +22,15 @@ assert.equal(O.validateBuild(build).ok,true);
 assert.equal(O.getSetBonuses(build).def_pct,32,"two 2pc DEF effects should stack");
 assert.equal(O.roundHalfUp(2733.49),2733);
 assert.equal(O.roundHalfUp(2733.50),2734);
+const mainStatProbe=O.getDiscTotals([
+  {slot:4,main:"ap",subs:[]},
+  {slot:5,main:"pen_ratio",subs:[]},
+  {slot:6,main:"am",subs:[]}
+]);
+assert.equal(mainStatProbe.ap_flat,92,"slot 4 anomaly proficiency main stat should be +92 flat");
+assert.equal(mainStatProbe.pen_ratio,24,"slot 5 penetration ratio main stat should be +24%");
+assert.equal(mainStatProbe.am_pct,30,"slot 6 anomaly mastery main stat should be +30%");
+
 assert.equal(O.buildSetPairs(["星之碑"],["啄木鳥電音","棘刺玫瑰"]).length,2);
 
 const invalid = build.slice(1);
