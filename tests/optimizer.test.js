@@ -92,6 +92,15 @@ const extraConstraintInput={
 assert.equal(O.optimize(extraConstraintInput).results.length,0,"optimizer should reject builds below drive-disc bonus constraint");
 extraConstraintInput.constraints.am_pct.min=30;
 assert.equal(O.optimize(extraConstraintInput).results.length,1,"optimizer should accept build meeting drive-disc bonus constraint");
+const mainFilterInput={
+  discs:build.map((d,i)=>({...d,id:"main-filter-"+i})),
+  character:"dan",base:{hp:10000,atk:1000,def:800,ap:100,cr:5,cd:50},weapon:{},
+  fourPieceSets:["星之碑"],twoPieceSets:["棘刺玫瑰"],
+  mainStatFilters:{4:"cd"}
+};
+assert.equal(O.optimize(mainFilterInput).results.length,0,"slot 4 main stat filter should reject a different main stat");
+mainFilterInput.mainStatFilters[4]="hp_pct";
+assert.equal(O.optimize(mainFilterInput).results.length,1,"slot 4 main stat filter should retain matching builds");
 const excludedResult=O.optimize({
   discs:build.map((d,i)=>({...d,id:"piece-"+i})),
   character:"dan",base:{hp:1,atk:1,def:1,ap:1,cr:1,cd:1},
