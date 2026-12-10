@@ -210,7 +210,28 @@ $("#optimizer-panel").addEventListener("click",async e=>{
   alert("配裝已採用。");
   return;
  }
- if(e.target.id==="compare-history"){const ids=[...document.querySelectorAll("[data-compare-history]:checked")].map(x=>x.dataset.compareHistory);if(ids.length!==2){alert("請剛好勾選兩筆歷史紀錄。");return;}const runs=ids.map(id=>state.history.find(h=>h.id===id));if(runs.some(x=>!x)||runs[0].character!==runs[1].character){alert("只能比較同一角色的兩筆有效紀錄。");return;}const summary=runs.map((run,i)=>{const item=run.result?.results?.[0];if(!item)return "紀錄 "+(i+1)+"：沒有符合條件的配裝";const panel=PANEL_STATS.map(([id,label])=>label+" "+item.panel?.[id]).join("／");const discs=[1,2,3,4,5,6].map(slot=>{const d=item.discs.find(x=>Number(x.slot)===slot);const main=(MAIN[slot]||[]).find(x=>x[0]===d?.main);return slot+"："+(d?.set||"—")+"（"+(main?.[1]||d?.main||"—")+"）";}).join("\n");return "紀錄 "+(i+1)+"｜"+new Date(run.createdAt).toLocaleString()+"\n模板："+(WEIGHT_PRESETS[run.config?.weightPreset||"custom"]?.label||"自訂權重")+"\nTop 1 啟發式分數："+Number(item.score).toFixed(2)+"\n套裝："+item.setPair.fourPiece+"（4件）＋"+item.setPair.twoPiece+"（2件）\n面板："+panel+"\n"+discs;}).join("\n\n----------------\n\n");alert(summary+"\n\n注意：不同權重模板的啟發式分數不可直接比較；請以面板、套裝及六件驅動盤配置判斷。");return;}\n const historyButton=e.target.closest("[data-view-history]");
+ if(e.target.id==="compare-history"){
+  const ids=[...document.querySelectorAll("[data-compare-history]:checked")].map(x=>x.dataset.compareHistory);
+  if(ids.length!==2){alert("請剛好勾選兩筆歷史紀錄。");return;}
+  const runs=ids.map(id=>state.history.find(h=>h.id===id));
+  if(runs.some(x=>!x)||runs[0].character!==runs[1].character){alert("只能比較同一角色的兩筆有效紀錄。");return;}
+  const builds=runs.map(run=>run.result?.results?.[0]||null);
+  if(builds.some(x=>!x)){alert("其中一筆紀錄沒有 Top 1 配裝，無法比較。");return;}
+  const subText=d=>(d.subs||[]).map(sub=>{const st=STATS.find(x=>x.id===sub.id);return (st?.name||sub.id)+" +"+(1+Number(sub.count||0));}).join("、");
+  const mainText=d=>(MAIN[Number(d.slot)]||[]).find(x=>x[0]===d.main)?.[1]||d.main||"—";
+  const panelLines=PANEL_STATS.map(([id,label])=>{const a=Number(builds[0].panel?.[id]||0),b=Number(builds[1].panel?.[id]||0),delta=b-a;return label+"："+a+" → "+b+"（差 "+(delta>0?"+":"")+delta+"）";});
+  const discLines=[1,2,3,4,5,6].map(slot=>{
+   const a=builds[0].discs.find(x=>Number(x.slot)===slot),b=builds[1].discs.find(x=>Number(x.slot)===slot);
+   if(!a||!b)return "位置 "+slot+"：資料不完整";
+   const aText=a.set+"｜"+mainText(a)+"｜"+subText(a),bText=b.set+"｜"+mainText(b)+"｜"+subText(b);
+   return "位置 "+slot+(aText===bText?"（相同）":"（有差異）")+"\n  A："+aText+"\n  B："+bText;
+  });
+  const header=runs.map((run,i)=>String.fromCharCode(65+i)+"｜"+new Date(run.createdAt).toLocaleString()+"｜"+(WEIGHT_PRESETS[run.config?.weightPreset||"custom"]?.label||"自訂權重")+"｜分數 "+Number(builds[i].score).toFixed(2)+"｜"+builds[i].setPair.fourPiece+"（4件）＋"+builds[i].setPair.twoPiece+"（2件）");
+  const characterName=runs[0].character==="wan"?"挽晝":"蕾米埃爾·丹";
+  alert(characterName+"｜Top 1 配裝比較\n\n"+header.join("\n")+"\n\n角色面板（A → B）\n"+panelLines.join("\n")+"\n\n六件驅動盤（含副屬性）\n"+discLines.join("\n\n")+"\n\n注意：不同權重模板的啟發式分數不可直接互比；面板差值僅反映目前模型計算結果，不代表實際傷害差值。");
+  return;
+ }
+ const historyButton=e.target.closest("[data-view-history]");
  if(historyButton){const run=state.history.find(h=>h.id===historyButton.dataset.viewHistory);if(run){state.optimizerResults={character:run.character,result:run.result};renderOptimizer();}return}
  const charButton=e.target.closest("[data-opt-character]");
  if(charButton){state.character=charButton.dataset.optCharacter;document.querySelectorAll(".character[data-character]").forEach(x=>x.classList.toggle("active",x.dataset.character===state.character));renderCharacter();renderOptimizer();return}
