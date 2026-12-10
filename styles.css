@@ -6,3 +6,5 @@
 
 .history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
 .history-row:last-child{border-bottom:0}.history-row>div{min-width:0;display:grid;gap:4px}.history-row b{font-size:13px}.history-row small{color:var(--muted);font-size:12px}
+
+.backup-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0}.backup-actions{display:flex;gap:7px}.backup-actions .small-btn{padding:8px 10px;font-size:12px}
