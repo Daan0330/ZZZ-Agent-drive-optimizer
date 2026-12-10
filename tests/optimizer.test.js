@@ -13,8 +13,8 @@ const build = [
   disc(1,"A","hp_flat"),
   disc(2,"A","atk_flat"),
   disc(3,"A","def_flat"),
-  disc(4,"棘刺玫瑰","cr_pct"),
-  disc(5,"棘刺玫瑰","hp_pct"),
+  disc(4,"棘刺玫瑰","hp_pct"),
+  disc(5,"棘刺玫瑰","atk_pct"),
   disc(6,"星之碑","def_pct")
 ];
 
