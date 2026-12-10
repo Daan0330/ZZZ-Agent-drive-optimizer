@@ -5,8 +5,8 @@ const O = window.ZZZOptimizer;
 
 function disc(slot,set,main,subs) {
   return {slot,set,main,subs:[
-    {id:"cr_pct",count:0},{id:"cd_pct",count:0},
-    {id:"ap_flat",count:0},{id:"pen_flat",count:0}
+    {id:"cr_pct",count:1},{id:"cd_pct",count:1},
+    {id:"ap_flat",count:1},{id:"pen_flat",count:1}
   ],...(subs||{})};
 }
 const build = [
