@@ -180,7 +180,7 @@
         if(fourCount>4||twoCount>2||fourCount+remaining<4||twoCount+remaining<2)return;
         if(slot<=6){
           let futureFour=0,futureTwo=0;
-          for(let next=slot+1;next<=6;next++){
+          for(let next=slot;next<=6;next++){
             if(candidates[next].some(d=>d.set===pair.fourPiece))futureFour++;
             if(candidates[next].some(d=>d.set===pair.twoPiece))futureTwo++;
           }
