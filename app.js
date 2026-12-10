@@ -19,6 +19,7 @@ const DEFAULT_OPTIMIZER_CONFIG=character=>({
  constraints:{hp:{enabled:false,min:"",max:""},atk:{enabled:false,min:"",max:""},def:{enabled:false,min:"",max:""},ap:{enabled:false,min:"",max:""},cr:{enabled:false,min:"",max:""},cd:{enabled:false,min:"",max:""}},
  includeOtherCharacters:false
 });
+let optimizerCancelRequested=false;
 const state={discs:[],assignments:{wan:{},dan:{}},characters:{wan:DEFAULT_CHARACTER_DATA(),dan:DEFAULT_CHARACTER_DATA()},optimizer:{wan:DEFAULT_OPTIMIZER_CONFIG("wan"),dan:DEFAULT_OPTIMIZER_CONFIG("dan")},history:[],optimizerResults:null,editing:null,character:"wan"};
 const $=s=>document.querySelector(s);
 const dbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open("zzz-drive-optimizer",1);req.onupgradeneeded=()=>req.result.createObjectStore("data");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
@@ -70,7 +71,7 @@ function renderOptimizer(){
  const historyItems=state.history.filter(h=>h.character===c).slice(0,20);
  const historyHtml=historyItems.length?historyItems.map(h=>"<div class=\"history-row\"><div><b>"+new Date(h.createdAt).toLocaleString()+"</b><small>檢查 "+(h.result?.examined||0)+" 組 · 符合 "+(h.result?.passed||0)+" 組 · Top 1 "+(h.result?.results?.[0]?.score??"—")+"</small></div><button class=\"small-btn\" data-view-history=\""+esc(h.id)+"\">查看結果</button></div>").join(""):"<p class=\"muted\">目前沒有搜尋紀錄。</p>";
  const resultHtml=!result?"":!result.results.length?'<p class="muted">'+esc(result.reason||"沒有找到符合條件的配裝")+'</p>':result.results.map((item,i)=>'<article class="result-card"><div class="result-head"><strong>#'+(i+1)+'　'+esc(item.setPair.fourPiece)+' × '+esc(item.setPair.twoPiece)+'</strong><span class="score">分數 '+Number(item.score).toFixed(2)+'</span></div><button class="primary full-button" data-adopt-result="'+i+'">採用此配裝</button><div class="stat-results">'+PANEL_STATS.map(([id,label])=>'<div><span>'+label+'</span><strong>'+item.panel[id]+'</strong></div>').join("")+'</div><div class="result-discs">'+[1,2,3,4,5,6].map(n=>{const d=item.discs.find(x=>Number(x.slot)===n);const m=(MAIN[n]||[]).find(x=>x[0]===d.main);return '<div class="result-disc"><b>位置 '+n+' · '+esc(d.set)+'</b><span>主屬性：'+esc(m?.[1]||d.main)+'</span><small>'+d.subs.map(sub=>{const st=STATS.find(x=>x.id===sub.id);return esc(st?.name||sub.id)+' +'+(1+sub.count)}).join(" / ")+'</small></div>'}).join("")+'</div></article>').join("");
- $("#optimizer-panel").innerHTML='<div class="character-switch"><button class="character '+(c==="wan"?"active":"")+'" data-opt-character="wan">挽晝</button><button class="character '+(c==="dan"?"active":"")+'" data-opt-character="dan">蕾米埃爾·丹</button></div><section class="panel"><h3>套裝組合</h3><p class="muted">每次搜尋固定使用一組四件套＋一組兩件套；會逐組搜尋，再合併排名。</p><div class="set-select-grid"><div><b>四件套候選</b>'+checks(SETS,cfg.fourPieceSets,"four")+'</div><div><b>兩件套候選</b>'+checks(SETS,cfg.twoPieceSets,"two")+'</div></div></section><section class="panel"><h3>副屬性權重</h3><p class="muted">目前是暫定等權重 1，可自行修改；取消勾選的屬性不參與分數。</p><div class="weight-grid">'+weightRows+'</div></section><section class="panel"><h3>面板硬性條件</h3><p class="muted">只有勾選的條件會啟用；最低與最高可只填一側。</p>'+constraintRows+'</section><section class="panel"><h3>搜尋範圍</h3><label class="check-option"><input type="checkbox" id="include-other" '+(cfg.includeOtherCharacters?"checked":"")+'>也納入另一位角色目前已指派的驅動盤（不會更動原指派）</label><p class="muted">'+(baseReady?"角色面板資料已完整。":"請先到「角色配裝」填妥基礎面板與武器額外加成。")+'</p><button id="run-optimizer" class="primary full-button" '+(!baseReady?"disabled":"")+'>開始搜尋 Top 10</button><p id="optimizer-run-status" class="muted"></p></section><section class="panel"><h3>歷史搜尋紀錄</h3><p class="muted">最近 20 次搜尋會保留當時的條件與結果；重新載入後仍可查看。</p>'+historyHtml+'</section><section class="panel"><h3>最佳化結果</h3><p class="muted">'+(result?("檢查 "+result.examined+" 組合法；符合條件 "+result.passed+" 組。"):"尚未執行搜尋。")+'</p>'+resultHtml+'</section>';
+ $("#optimizer-panel").innerHTML='<div class="character-switch"><button class="character '+(c==="wan"?"active":"")+'" data-opt-character="wan">挽晝</button><button class="character '+(c==="dan"?"active":"")+'" data-opt-character="dan">蕾米埃爾·丹</button></div><section class="panel"><h3>套裝組合</h3><p class="muted">每次搜尋固定使用一組四件套＋一組兩件套；會逐組搜尋，再合併排名。</p><div class="set-select-grid"><div><b>四件套候選</b>'+checks(SETS,cfg.fourPieceSets,"four")+'</div><div><b>兩件套候選</b>'+checks(SETS,cfg.twoPieceSets,"two")+'</div></div></section><section class="panel"><h3>副屬性權重</h3><p class="muted">目前是暫定等權重 1，可自行修改；取消勾選的屬性不參與分數。</p><div class="weight-grid">'+weightRows+'</div></section><section class="panel"><h3>面板硬性條件</h3><p class="muted">只有勾選的條件會啟用；最低與最高可只填一側。</p>'+constraintRows+'</section><section class="panel"><h3>搜尋範圍</h3><label class="check-option"><input type="checkbox" id="include-other" '+(cfg.includeOtherCharacters?"checked":"")+'>也納入另一位角色目前已指派的驅動盤（不會更動原指派）</label><p class="muted">'+(baseReady?"角色面板資料已完整。":"請先到「角色配裝」填妥基礎面板與武器額外加成。")+'</p><button id="run-optimizer" class="primary full-button" '+(!baseReady?"disabled":"")+'>開始搜尋 Top 10</button><button id="cancel-optimizer" class="secondary full-button" disabled>取消搜尋</button><p id="optimizer-run-status" class="muted" aria-live="polite"></p></section><section class="panel"><h3>歷史搜尋紀錄</h3><p class="muted">最近 20 次搜尋會保留當時的條件與結果；重新載入後仍可查看。</p>'+historyHtml+'</section><section class="panel"><h3>最佳化結果</h3><p class="muted">'+(result?("檢查 "+result.examined+" 組合法；符合條件 "+result.passed+" 組。"):"尚未執行搜尋。")+'</p>'+resultHtml+'</section>';
 }
 function saveOptimizerConfig(){
  const cfg=state.optimizer[state.character],root=$("#optimizer-panel");
@@ -83,7 +84,7 @@ function saveOptimizerConfig(){
  persist();
 }
 $("#optimizer-panel").addEventListener("change",e=>{if(e.target.matches("input"))saveOptimizerConfig()});
-$("#optimizer-panel").addEventListener("click",e=>{
+$("#optimizer-panel").addEventListener("click",async e=>{
  const adoptButton=e.target.closest("[data-adopt-result]");
  if(adoptButton){
   const c=state.character,result=state.optimizerResults?.character===c?state.optimizerResults.result:null;
@@ -114,6 +115,7 @@ $("#optimizer-panel").addEventListener("click",e=>{
  if(historyButton){const run=state.history.find(h=>h.id===historyButton.dataset.viewHistory);if(run){state.optimizerResults={character:run.character,result:run.result};renderOptimizer();}return}
  const charButton=e.target.closest("[data-opt-character]");
  if(charButton){state.character=charButton.dataset.optCharacter;document.querySelectorAll(".character[data-character]").forEach(x=>x.classList.toggle("active",x.dataset.character===state.character));renderCharacter();renderOptimizer();return}
+ if(e.target.id==="cancel-optimizer"){optimizerCancelRequested=true;e.target.disabled=true;$("#optimizer-run-status").textContent="正在停止搜尋…";return;}
  if(e.target.id!=="run-optimizer")return;
  saveOptimizerConfig();
  const c=state.character,cfg=state.optimizer[c],other=c==="wan"?"dan":"wan",base=state.characters[c].base,weapon=state.characters[c].weapon;
@@ -123,7 +125,21 @@ $("#optimizer-panel").addEventListener("click",e=>{
  if(!cfg.enabledStats.length){alert("請至少啟用一項副屬性權重。");return}
  const assignedOther=new Set(Object.values(state.assignments[other]));
  const excluded=cfg.includeOtherCharacters?[]:[...assignedOther];
- const result=window.ZZZOptimizer.optimize({discs:state.discs,character:c,base:Object.fromEntries(Object.entries(base).map(([k,v])=>[k,Number(v)])),weapon:Object.fromEntries(Object.entries(weapon).map(([k,v])=>[k,Number(v)])),fourPieceSets:cfg.fourPieceSets,twoPieceSets:cfg.twoPieceSets,weights:cfg.weights,enabledStats:cfg.enabledStats,constraints:cfg.constraints,excludedDiscIds:excluded,topN:10});
+ const runButton=$("#run-optimizer"),cancelButton=$("#cancel-optimizer"),status=$("#optimizer-run-status");
+ if(window.optimizerBusy)return;
+ window.optimizerBusy=true;optimizerCancelRequested=false;runButton.disabled=true;runButton.textContent="搜尋中…";cancelButton.disabled=false;
+ document.querySelectorAll("[data-opt-character]").forEach(x=>x.disabled=true);
+ status.textContent="準備搜尋…";
+ let result;
+ try{
+  result=await window.ZZZOptimizer.optimizeAsync({discs:state.discs,character:c,base:Object.fromEntries(Object.entries(base).map(([k,v])=>[k,Number(v)])),weapon:Object.fromEntries(Object.entries(weapon).map(([k,v])=>[k,Number(v)])),fourPieceSets:cfg.fourPieceSets,twoPieceSets:cfg.twoPieceSets,weights:cfg.weights,enabledStats:cfg.enabledStats,constraints:cfg.constraints,excludedDiscIds:excluded,topN:10},{
+   shouldCancel:()=>optimizerCancelRequested,
+   yieldEvery:400,
+   onProgress:p=>{status.textContent="搜尋中：套裝組合 "+p.pair+"/"+p.pairCount+"；檢查 "+p.examined+" 組，符合 "+p.passed+" 組。";}
+  });
+ }catch(error){status.textContent="搜尋發生錯誤："+error.message;return;}
+ finally{window.optimizerBusy=false;runButton.disabled=false;runButton.textContent="開始搜尋 Top 10";cancelButton.disabled=true;document.querySelectorAll("[data-opt-character]").forEach(x=>x.disabled=false);}
+ if(result.cancelled){status.textContent="已取消搜尋；未將未完成結果加入歷史紀錄。";return;}
  state.optimizerResults={character:c,result};
  state.history.unshift({id:"run-"+Date.now(),character:c,createdAt:Date.now(),config:JSON.parse(JSON.stringify(cfg)),result:JSON.parse(JSON.stringify(result))});
  state.history=state.history.slice(0,20);persist();renderOptimizer();
