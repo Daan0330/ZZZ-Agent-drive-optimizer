@@ -1,4 +1,5 @@
 name: Deploy to GitHub Pages
+# Deploy from a fresh workflow run; do not reuse artifacts from rerun attempts.
 on:
   push:
     branches: [main]
