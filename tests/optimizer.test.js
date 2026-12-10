@@ -80,6 +80,8 @@ assert.equal(searchResult.passed,1);
 assert.equal(searchResult.results[0].setPair.fourPiece,"星之碑");
 assert.equal(O.passesConstraints({def:999},{def:{min:1000}}),false);
 assert.equal(O.passesConstraints({def:1000},{def:{min:1000}}),true);
+assert.equal(O.passesConstraints({am_pct:30},{am_pct:{enabled:true,min:25,max:35}}),true);
+assert.equal(O.passesConstraints({am_pct:20},{am_pct:{enabled:true,min:25}}),false);
 const excludedResult=O.optimize({
   discs:build.map((d,i)=>({...d,id:"piece-"+i})),
   character:"dan",base:{hp:1,atk:1,def:1,ap:1,cr:1,cd:1},
