@@ -10,12 +10,12 @@ function disc(slot,set,main,subs) {
   ],...(subs||{})};
 }
 const build = [
-  disc(1,"A","hp_flat"),
-  disc(2,"A","atk_flat"),
-  disc(3,"A","def_flat"),
-  disc(4,"棘刺玫瑰","hp_pct"),
+  disc(1,"星之碑","hp_flat"),
+  disc(2,"星之碑","atk_flat"),
+  disc(3,"星之碑","def_flat"),
+  disc(4,"星之碑","hp_pct"),
   disc(5,"棘刺玫瑰","atk_pct"),
-  disc(6,"星之碑","def_pct")
+  disc(6,"棘刺玫瑰","def_pct")
 ];
 
 assert.equal(O.validateBuild(build).ok,true);
