@@ -80,8 +80,10 @@ function saveOptimizerConfig(){
  cfg.includeOtherCharacters=$("#include-other")?.checked||false;
  persist();
 }
-$("#optimizer-panel").addEventListener("change",e=>{if(e.target.matches("input"))saveOptimizerConfig();if(e.target.dataset.optCharacter){state.character=e.target.dataset.optCharacter;document.querySelectorAll(".character[data-character]").forEach(x=>x.classList.toggle("active",x.dataset.character===state.character));renderCharacter();renderOptimizer()}});
+$("#optimizer-panel").addEventListener("change",e=>{if(e.target.matches("input"))saveOptimizerConfig()});
 $("#optimizer-panel").addEventListener("click",e=>{
+ const charButton=e.target.closest("[data-opt-character]");
+ if(charButton){state.character=charButton.dataset.optCharacter;document.querySelectorAll(".character[data-character]").forEach(x=>x.classList.toggle("active",x.dataset.character===state.character));renderCharacter();renderOptimizer();return}
  if(e.target.id!=="run-optimizer")return;
  saveOptimizerConfig();
  const c=state.character,cfg=state.optimizer[c],other=c==="wan"?"dan":"wan",base=state.characters[c].base,weapon=state.characters[c].weapon;
