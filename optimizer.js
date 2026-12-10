@@ -189,8 +189,7 @@
         if(slot===7){
           if(fourCount!==4||twoCount!==2)return;
           examined++;
-          // Each slot contributes exactly one unique inventory record. Inventory
-          // validation already enforces each disc's four valid substats.
+          if(!validateBuild(selected).ok)return;
           const result=calculatePanel(character,base,weapon,selected);
           if(!result.ok||!passesConstraints(result.panel,constraints))return;
           passed++;
