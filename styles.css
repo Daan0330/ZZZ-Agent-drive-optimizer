@@ -107,3 +107,10 @@
 .set-select-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
 .set-select-head>b{margin:0}
 .set-select-head .small-btn{padding:4px 9px;white-space:nowrap}
+
+
+/* Optimizer mobile main-stat filters: keep slot labels on one line and constrain selects */
+.main-filter-row{display:grid;grid-template-columns:66px minmax(0,1fr);align-items:center;gap:8px;min-width:0}
+.main-filter-row>span{white-space:nowrap;flex:none}
+.main-filter-row select{width:100%;min-width:0;padding:9px 8px;font-size:13px}
+.character-config-toggle{cursor:pointer;touch-action:manipulation}
