@@ -62,3 +62,14 @@
 .icon-action{font-size:16px}
 .disc-main{font-size:14px}
 .substats{font-size:13px}
+
+
+/* Character base panel: read-only rows with explicit edit action */
+.character-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.character-panel-heading h3{margin:0}
+.base-stats{display:grid;gap:0;margin:10px 0 14px}
+.base-stat-row{display:grid;grid-template-columns:1fr minmax(90px,140px);align-items:center;gap:12px;padding:9px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.base-stat-row strong{text-align:right;color:var(--accent);font-size:15px;font-variant-numeric:tabular-nums}
+.base-stat-row input{padding:7px 9px;text-align:right}
+.weapon-bonus-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,130px);gap:8px;margin-top:8px}
+.weapon-bonus-row select,.weapon-bonus-row input{padding:9px;font-size:13px}
