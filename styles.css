@@ -35,3 +35,6 @@
 
 /* Compact drive-disc form */
 #set{font-size:12px;padding:9px 8px}.main-fixed-label{margin:0 0 5px;font-size:13px}.sub-row input:focus{background:#302d23}
+
+.inventory-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:700px){.inventory-filters{grid-template-columns:repeat(4,minmax(0,1fr))}}
