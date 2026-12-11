@@ -38,3 +38,18 @@
 
 .inventory-filters{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:700px){.inventory-filters{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+
+/* Compact inventory cards: inline metadata and actions */
+.disc-card{padding:10px 12px}
+.disc-top{align-items:center;gap:6px}
+.disc-heading{display:flex;align-items:baseline;flex-wrap:wrap;min-width:0;gap:0 3px}
+.disc-title{font-size:13px;line-height:1.35}
+.disc-meta{font-size:11px;line-height:1.35}
+.disc-tools{display:flex;align-items:center;gap:4px;flex:none}
+.disc-tools .version{font-size:10px;padding:2px 6px;white-space:nowrap}
+.icon-action{width:27px;height:27px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
+.disc-main{margin:5px 0 4px;font-size:12px;line-height:1.4}
+.substats{gap:3px 10px;font-size:11px;line-height:1.4}
+.substats>span{min-width:0}
+@media(max-width:390px){.disc-card{padding:9px}.disc-tools{gap:3px}.disc-tools .version{padding:2px 5px}.icon-action{width:25px;height:25px}}
