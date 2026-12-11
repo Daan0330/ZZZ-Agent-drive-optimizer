@@ -22,8 +22,10 @@
     </nav>
     <section id="inventory" class="page active">
       <div class="section-head"><div><p class="eyebrow">YOUR COLLECTION</p><h2>驅動盤庫存</h2></div><button id="add-disc" class="primary">＋ 新增</button></div>
-      <div class="toolbar">
-        <input id="search" type="search" placeholder="搜尋套裝名稱…" autocomplete="off">
+      <div class="toolbar inventory-filters">
+        <select id="set-filter" aria-label="套裝"><option value="all">全部套裝</option></select>
+        <select id="slot-filter" aria-label="位置"><option value="all">全部位置</option><option value="1">位置 1</option><option value="2">位置 2</option><option value="3">位置 3</option><option value="4">位置 4</option><option value="5">位置 5</option><option value="6">位置 6</option></select>
+        <select id="main-filter" aria-label="主詞條"><option value="all">全部主詞條</option></select>
         <select id="usage-filter" aria-label="使用狀態"><option value="all">全部狀態</option><option value="unused">未使用</option><option value="used">使用中</option></select>
       </div>
       <div class="backup-tools"><div id="inventory-count" class="muted"></div><div class="backup-actions"><button id="export-backup" class="secondary small-btn">匯出備份</button><button id="import-backup" class="secondary small-btn">匯入備份</button><input id="backup-file" type="file" accept="application/json,.json" hidden></div></div>
