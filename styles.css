@@ -53,3 +53,12 @@
 .substats{gap:3px 10px;font-size:11px;line-height:1.4}
 .substats>span{min-width:0}
 @media(max-width:390px){.disc-card{padding:9px}.disc-tools{gap:3px}.disc-tools .version{padding:2px 5px}.icon-action{width:25px;height:25px}}
+
+
+/* Increase all compact inventory card text by 2px */
+.disc-title{font-size:15px}
+.disc-meta{font-size:13px}
+.disc-tools .version{font-size:12px}
+.icon-action{font-size:16px}
+.disc-main{font-size:14px}
+.substats{font-size:13px}
