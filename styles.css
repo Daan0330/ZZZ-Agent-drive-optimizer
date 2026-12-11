@@ -73,3 +73,10 @@
 .base-stat-row input{padding:7px 9px;text-align:right}
 .weapon-bonus-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(90px,130px);gap:8px;margin-top:8px}
 .weapon-bonus-row select,.weapon-bonus-row input{padding:9px;font-size:13px}
+
+/* Character loadout drive-disc picker */
+.disc-picker{margin:12px 0}.picker-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.picker-heading h3{margin:0}
+.picker-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:12px 0}.picker-filters label{display:grid;gap:5px;font-size:13px}.picker-filters select{width:100%;min-width:0;padding:9px}
+.picker-subtitle{font-size:13px;font-weight:600;margin:12px 0 7px}.picker-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px}.picker-check{display:flex;align-items:center;gap:7px;font-size:13px;min-width:0}.picker-check input{width:17px;height:17px;flex:none}
+.picker-count{font-size:12px;color:var(--muted);margin:12px 0 7px}.picker-disc-list{display:grid;gap:9px;max-height:520px;overflow:auto}.picker-disc-card{margin:0}.picker-disc-card button:disabled{opacity:.45;cursor:not-allowed}
+@media(min-width:600px){.picker-disc-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
