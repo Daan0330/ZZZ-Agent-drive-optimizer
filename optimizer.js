@@ -220,9 +220,10 @@
     for (const [stat, rule] of Object.entries(constraints || {})) {
       if (!rule || rule.enabled === false || rule.min === "" || rule.min == null || !Number.isFinite(Number(rule.min))) continue;
       for (const id of constraintSubstats[stat] || []) effective.add(id);
-      // Wan's character-specific conversion: CD contributes to effective CR.
-      if (character === "wan" && stat === "cr") effective.add("cd_pct");
     }
+    // Wan's character-specific conversion: whenever CR is an optimization goal,
+    // CD is also effective because it contributes to the calculated CR panel.
+    if (character === "wan" && effective.has("cr_pct")) effective.add("cd_pct");
     return effective;
   }
 
