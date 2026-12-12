@@ -203,14 +203,52 @@
     return true;
   }
 
+  // Build the set of substats that can contribute to this character's current
+  // optimization goals. A minimum panel constraint makes its contributing
+  // substats relevant even when they have no ranking weight.
+  function getEffectiveSubstatIds(character, enabledStats, weights, constraints) {
+    const effective = new Set();
+    for (const id of enabledStats || []) {
+      const canonical = canonicalStatId(id);
+      const weight = Number(weights?.[id] ?? weights?.[canonical] ?? 0);
+      if (weight > 0) effective.add(canonical);
+    }
+    const constraintSubstats = {
+      hp: ["hp_pct", "hp_flat"], atk: ["atk_pct", "atk_flat"],
+      def: ["def_pct", "def_flat"], cr: ["cr_pct"], cd: ["cd_pct"], ap: ["ap_flat"]
+    };
+    for (const [stat, rule] of Object.entries(constraints || {})) {
+      if (!rule || rule.enabled === false || rule.min === "" || rule.min == null || !Number.isFinite(Number(rule.min))) continue;
+      for (const id of constraintSubstats[stat] || []) effective.add(id);
+    }
+    // Wan's character-specific conversion: whenever CR is an optimization goal,
+    // CD is also effective because it contributes to the calculated CR panel.
+    if (character === "wan" && effective.has("cr_pct")) effective.add("cd_pct");
+    return effective;
+  }
+
+  function buildCandidatePools(pool, mainStatFilters, effectiveSubstats) {
+    const bySlot = {}, candidateStats = {};
+    for (let slot = 1; slot <= 6; slot++) {
+      const available = pool.filter(d => Number(d.slot) === slot && (!mainStatFilters[slot] || d.main === mainStatFilters[slot]));
+      const candidates = slot <= 3
+        ? available.filter(d => Array.isArray(d.subs) && d.subs.some(sub => effectiveSubstats.has(canonicalStatId(sub.id))))
+        : available;
+      bySlot[slot] = candidates;
+      candidateStats[slot] = { before: available.length, after: candidates.length, excluded: available.length - candidates.length, filtered: slot <= 3 };
+    }
+    return { bySlot, candidateStats };
+  }
+
   function optimize(input) {
     const {discs,character,base,weapon,fourPieceSets,twoPieceSets,weights={},enabledStats=Object.keys(weights),constraints={},mainStatFilters={},excludedDiscIds=[],topN=10}=input||{};
     if (!Array.isArray(discs)||!base||!weapon) return {ok:false,reason:"缺少必要輸入資料",results:[]};
     const pairs=buildSetPairs(fourPieceSets||[],twoPieceSets||[]);
     if (!pairs.length) return {ok:false,reason:"請選擇不同的四件套與兩件套",results:[]};
-    const excluded=new Set(excludedDiscIds),pool=discs.filter(d=>!excluded.has(d.id)),bySlot={};
-    for(let slot=1;slot<=6;slot++) bySlot[slot]=pool.filter(d=>Number(d.slot)===slot&&(!mainStatFilters[slot]||d.main===mainStatFilters[slot]));
-    if([1,2,3,4,5,6].some(slot=>!bySlot[slot].length)) return {ok:false,reason:"可用庫存缺少至少一個位置的驅動盤",results:[]};
+    const excluded=new Set(excludedDiscIds),pool=discs.filter(d=>!excluded.has(d.id));
+    const effectiveSubstats=getEffectiveSubstatIds(character,enabledStats,weights,constraints);
+    const {bySlot,candidateStats}=buildCandidatePools(pool,mainStatFilters,effectiveSubstats);
+    if([1,2,3,4,5,6].some(slot=>!bySlot[slot].length)) return {ok:false,reason:"篩選後可用庫存缺少至少一個位置的驅動盤",results:[],candidateStats};
     const weightMap={}; for(const id of enabledStats) weightMap[canonicalStatId(id)]=Number(weights[id]??weights[canonicalStatId(id)]??0);
     const weightOrder=[...new Set(enabledStats.map(canonicalStatId))].sort((a,b)=>{const wa=weightMap[a]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===a)]??0;const wb=weightMap[b]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===b)]??0;return wb-wa||a.localeCompare(b)});
     const limit=Math.max(1,Number(topN)||10),global=[]; let examined=0,passed=0;
@@ -265,7 +303,7 @@
     global.sort((a,b)=>compareScoredBuilds(a,b,weightOrder));
     const results=[],seen=new Set();
     for(const item of global){if(seen.has(item.stableId))continue;seen.add(item.stableId);results.push(item);if(results.length>=limit)break;}
-    return {ok:true,results,examined,passed,pairCount:pairs.length,reason:results.length?"":"沒有符合套裝組合與硬性條件的配裝"};
+    return {ok:true,results,examined,passed,pairCount:pairs.length,candidateStats,reason:results.length?"":"沒有符合套裝組合與硬性條件的配裝"};
   }
 
   async function optimizeAsync(input, options={}) {
@@ -277,9 +315,10 @@
     if (!Array.isArray(discs)||!base||!weapon) return {ok:false,reason:"缺少必要輸入資料",results:[]};
     const pairs=buildSetPairs(fourPieceSets||[],twoPieceSets||[]);
     if (!pairs.length) return {ok:false,reason:"請選擇不同的四件套與兩件套",results:[]};
-    const excluded=new Set(excludedDiscIds),pool=discs.filter(d=>!excluded.has(d.id)),bySlot={};
-    for(let slot=1;slot<=6;slot++) bySlot[slot]=pool.filter(d=>Number(d.slot)===slot&&(!mainStatFilters[slot]||d.main===mainStatFilters[slot]));
-    if([1,2,3,4,5,6].some(slot=>!bySlot[slot].length)) return {ok:false,reason:"可用庫存缺少至少一個位置的驅動盤",results:[]};
+    const excluded=new Set(excludedDiscIds),pool=discs.filter(d=>!excluded.has(d.id));
+    const effectiveSubstats=getEffectiveSubstatIds(character,enabledStats,weights,constraints);
+    const {bySlot,candidateStats}=buildCandidatePools(pool,mainStatFilters,effectiveSubstats);
+    if([1,2,3,4,5,6].some(slot=>!bySlot[slot].length)) return {ok:false,reason:"篩選後可用庫存缺少至少一個位置的驅動盤",results:[],candidateStats};
     const weightMap={}; for(const id of enabledStats) weightMap[canonicalStatId(id)]=Number(weights[id]??weights[canonicalStatId(id)]??0);
     const weightOrder=[...new Set(enabledStats.map(canonicalStatId))].sort((a,b)=>{const wa=weightMap[a]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===a)]??0;const wb=weightMap[b]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===b)]??0;return wb-wa||a.localeCompare(b)});
     const limit=Math.max(1,Number(topN)||10),global=[]; let examined=0,passed=0;
@@ -344,11 +383,11 @@
       onProgress({pair:currentPair,pairCount:pairs.length,examined,passed});
       if(cancelled)break;
     }
-    if(cancelled)return {ok:false,cancelled:true,reason:"搜尋已取消",results:[],examined,passed,pairCount:pairs.length};
+    if(cancelled)return {ok:false,cancelled:true,reason:"搜尋已取消",results:[],examined,passed,pairCount:pairs.length,candidateStats};
     global.sort((a,b)=>compareScoredBuilds(a,b,weightOrder));
     const results=[],seen=new Set();
     for(const item of global){if(seen.has(item.stableId))continue;seen.add(item.stableId);results.push(item);if(results.length>=limit)break;}
-    return {ok:true,results,examined,passed,pairCount:pairs.length,reason:results.length?"":"沒有符合套裝組合與硬性條件的配裝"};
+    return {ok:true,results,examined,passed,pairCount:pairs.length,candidateStats,reason:results.length?"":"沒有符合套裝組合與硬性條件的配裝"};
   }
 
   root.ZZZOptimizer = Object.freeze({

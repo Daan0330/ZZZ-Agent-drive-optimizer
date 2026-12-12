@@ -172,3 +172,20 @@
   #optimizer-panel .weight-profile-toolbar select,
   #optimizer-panel .weight-profile-toolbar input{font-size:13px}
 }
+
+
+/* Loadout: show one equipped drive disc per row at every screen width. */
+.slots{grid-template-columns:minmax(0,1fr)!important}
+.slot-card{width:100%;min-width:0}
+.loadout-disc-card{width:100%}
+
+/* Optimizer weights: reserve enough room for long Traditional Chinese labels. */
+#optimizer-panel .weight-row{display:grid;grid-template-columns:minmax(0,1fr) 58px;align-items:center;gap:6px;min-width:0}
+#optimizer-panel .weight-row>span{min-width:0;white-space:nowrap;gap:5px}
+#optimizer-panel .weight-row input[type=number]{width:58px;min-width:0;flex:none;padding:6px 4px;text-align:center}
+#optimizer-panel .weight-grid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
+@media(max-width:390px){
+  #optimizer-panel .weight-grid{grid-template-columns:minmax(0,1fr)}
+  #optimizer-panel .weight-row{grid-template-columns:minmax(0,1fr) 64px}
+  #optimizer-panel .weight-row input[type=number]{width:64px}
+}
