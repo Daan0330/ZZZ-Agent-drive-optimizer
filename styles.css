@@ -116,3 +116,10 @@
 .character-config-toggle{cursor:pointer;touch-action:manipulation}
 
 .backup-actions{flex-wrap:wrap}.backup-actions .small-btn{white-space:nowrap}
+
+.weight-profile-toolbar{display:grid;grid-template-columns:minmax(120px,1.4fr) minmax(105px,1fr) repeat(4,max-content);gap:6px;align-items:center;margin:10px 0 12px}
+.weight-profile-toolbar select,.weight-profile-toolbar input{min-width:0;padding:7px 8px;font-size:12px}
+.weight-profile-toolbar .small-btn{white-space:nowrap;padding:7px 9px}
+.weight-profile-toolbar button:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:560px){.weight-profile-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) repeat(2,max-content)}.weight-profile-toolbar select{grid-column:span 2}}
+@media(max-width:390px){.weight-profile-toolbar{grid-template-columns:1fr 1fr}.weight-profile-toolbar select{grid-column:span 2}.weight-profile-toolbar input{grid-column:span 2}}
