@@ -21,7 +21,7 @@ const isLegacyWanDefault=data=>!!data&&data.base?.hp==="5736"&&data.base?.atk===
 const migrateWanWeaponBase=data=>{if(Number(data?.base?.def)===441&&data?.weapon?.baseStat==="def"&&Number(data?.weapon?.baseValue)===441&&Number(data?.weapon?.def_pct)===48)data.weapon.baseValue="446";return data;};
 const DEFAULT_OPTIMIZER_CONFIG=character=>({
  fourPieceSets:character==="wan"?["星之碑"]:[],
- twoPieceSets:character==="wan"?["炎獄重金屬","啄木鳥電音","棘刺玫瑰"]:[],
+ twoPieceSets:character==="wan"?["棘刺玫瑰","啄木鳥電音"]:[],
  weights:{hp_flat:1,atk_flat:1,def_flat:1,hp_pct:1,atk_pct:1,def_pct:1,cr:1,cd:1,ap:1,pen:1},
  enabledStats:[],
  weightProfileId:"",weightProfileName:"",
@@ -29,6 +29,7 @@ const DEFAULT_OPTIMIZER_CONFIG=character=>({
  mainStatFilters:{4:"",5:"",6:""},
  includeOtherCharacters:false
 });
+function migrateWanTwoPieceDefaults(config){const previous=["炎獄重金屬","啄木鳥電音","棘刺玫瑰"];const current=config?.twoPieceSets;if(Array.isArray(current)&&current.length===previous.length&&previous.every(set=>current.includes(set)))config.twoPieceSets=["棘刺玫瑰","啄木鳥電音"];}
 let optimizerCancelRequested=false;
 const state={discs:[],assignments:{wan:{},dan:{}},characters:{wan:DEFAULT_CHARACTER_DATA("wan"),dan:DEFAULT_CHARACTER_DATA("dan")},baseEditing:false,characterConfigOpen:false,characterConfigDraft:null,discPicker:{slot:null,set:"all",main:"all",subs:[],expanded:null},optimizer:{wan:DEFAULT_OPTIMIZER_CONFIG("wan"),dan:DEFAULT_OPTIMIZER_CONFIG("dan")},optimizerMode:"wan",optimizerCharacter:"dan",weightProfiles:[],history:[],optimizerResults:null,editing:null,character:"wan"};
 const characterName=id=>state.characters[id]?.name||id;
@@ -53,6 +54,7 @@ function applySavedData(saved){
  for(const id of Object.keys(state.characters)){
   const old=saved.optimizer?.[id]||{};
   state.optimizer[id]={...DEFAULT_OPTIMIZER_CONFIG(id),...old};
+  if(id==="wan")migrateWanTwoPieceDefaults(state.optimizer[id]);
   const constraints=state.optimizer[id].constraints||{};
   state.optimizer[id].constraints=Object.fromEntries(PANEL_STATS.map(([key])=>[key,{enabled:!!constraints[key]?.enabled,min:constraints[key]?.min??"",max:constraints[key]?.max??""}]));
  }
@@ -211,7 +213,7 @@ function validateBackup(value){
  if(data.history!==undefined&&!Array.isArray(data.history))throw new Error("歷史紀錄格式不正確。");
  return data;
 }
-async function importBackup(file){const parsed=JSON.parse(await file.text()),data=validateBackup(parsed);if(!confirm("匯入將完整取代目前這個瀏覽器中的庫存、角色配裝、最佳化設定與歷史紀錄。建議先匯出目前備份。確定繼續？"))return;state.discs=data.discs;state.characters={};state.assignments={};state.optimizer={};for(const id of Object.keys(data.characters)){const defaults=DEFAULT_CHARACTER_DATA(id),saved=data.characters[id];state.characters[id]={...defaults,...saved,base:{...defaults.base,...saved.base},weapon:{...defaults.weapon,...saved.weapon}};state.assignments[id]={...(data.assignments[id]||{})};state.optimizer[id]={...DEFAULT_OPTIMIZER_CONFIG(id),...(data.optimizer[id]||{})};}migrateWanWeaponBase(state.characters.wan);if(isLegacyWanDefault(data.characters?.wan))state.characters.wan=DEFAULT_CHARACTER_DATA("wan");if(isLegacyDanDefault(data.characters?.dan))state.characters.dan=DEFAULT_CHARACTER_DATA("dan");state.weightProfiles=Array.isArray(data.weightProfiles)?data.weightProfiles:[];state.history=Array.isArray(data.history)?data.history.slice(0,20):[];state.character=state.characters[state.character]?state.character:"wan";state.optimizerCharacter=state.characters[state.optimizerCharacter]?state.optimizerCharacter:(Object.keys(state.characters).find(id=>id!=="wan")||"wan");state.optimizerResults=null;await persist();renderAll();alert("備份匯入完成。")}
+async function importBackup(file){const parsed=JSON.parse(await file.text()),data=validateBackup(parsed);if(!confirm("匯入將完整取代目前這個瀏覽器中的庫存、角色配裝、最佳化設定與歷史紀錄。建議先匯出目前備份。確定繼續？"))return;state.discs=data.discs;state.characters={};state.assignments={};state.optimizer={};for(const id of Object.keys(data.characters)){const defaults=DEFAULT_CHARACTER_DATA(id),saved=data.characters[id];state.characters[id]={...defaults,...saved,base:{...defaults.base,...saved.base},weapon:{...defaults.weapon,...saved.weapon}};state.assignments[id]={...(data.assignments[id]||{})};state.optimizer[id]={...DEFAULT_OPTIMIZER_CONFIG(id),...(data.optimizer[id]||{})};if(id==="wan")migrateWanTwoPieceDefaults(state.optimizer[id]);}migrateWanWeaponBase(state.characters.wan);if(isLegacyWanDefault(data.characters?.wan))state.characters.wan=DEFAULT_CHARACTER_DATA("wan");if(isLegacyDanDefault(data.characters?.dan))state.characters.dan=DEFAULT_CHARACTER_DATA("dan");state.weightProfiles=Array.isArray(data.weightProfiles)?data.weightProfiles:[];state.history=Array.isArray(data.history)?data.history.slice(0,20):[];state.character=state.characters[state.character]?state.character:"wan";state.optimizerCharacter=state.characters[state.optimizerCharacter]?state.optimizerCharacter:(Object.keys(state.characters).find(id=>id!=="wan")||"wan");state.optimizerResults=null;await persist();renderAll();alert("備份匯入完成。")}
 $("#export-backup").addEventListener("click",downloadBackup);
 $("#import-backup").addEventListener("click",()=>$("#backup-file").click());
 $("#backup-file").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{await importBackup(file)}catch(error){alert("匯入失敗："+(error.message||"檔案無法讀取"))}e.target.value=""});
@@ -350,6 +352,7 @@ if ("serviceWorker" in navigator) {
 const OPT_STATS=[["hp_flat","小生命"],["atk_flat","小攻擊"],["def_flat","小防禦"],["hp_pct","大生命"],["atk_pct","大攻擊"],["def_pct","大防禦"],["cr","暴擊率"],["cd","暴擊傷害"],["ap","異常精通"],["pen","穿透值"]];
 const PANEL_STATS=[["hp","生命值"],["atk","攻擊力"],["def","防禦力"],["cr","暴擊率"],["cd","暴擊傷害"],["ap","異常精通"]];
 function formatPanelStat(id,value){const n=Number(value);return Number.isFinite(n)?((id==="cr"||id==="cd")?n.toFixed(1):String(n)):"—";}
+function formatHistoryDateTime(value){const date=new Date(value);if(Number.isNaN(date.getTime()))return "日期不明";return new Intl.DateTimeFormat("zh-TW",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(date).replaceAll("/","/").replace(", "," ");}
 function renderOptimizer(){
  const c=state.optimizerMode==="wan"?"wan":state.optimizerCharacter,cfg=state.optimizer[c];
  const checks=(arr,selected,type)=>arr.map(name=>'<label class="check-option"><input type="checkbox" data-opt="'+type+'" value="'+esc(name)+'" '+(selected.includes(name)?"checked":"")+'><span>'+esc(name)+'</span></label>').join("");
@@ -362,7 +365,7 @@ function renderOptimizer(){
  const result=state.optimizerResults&&state.optimizerResults.character===c?state.optimizerResults.result:null;
  const candidateStatsHtml=result?.candidateStats?'<div class="candidate-stats"><b>候選驅動盤篩選</b>'+[1,2,3,4,5,6].map(slot=>{const stats=result.candidateStats[slot];return stats?'<p>位置 '+slot+'：'+Number(stats.before||0)+' 件 → '+Number(stats.after||0)+' 件'+(stats.filtered?'（排除 '+Number(stats.excluded||0)+' 件）':'（未篩選）')+'</p>':""}).join("")+'<p class="muted">位置 1–3 依有效副屬性篩選；位置 4–6 不篩選。</p></div>':"";
  const historyItems=state.history.filter(h=>h.character===c).slice(0,20);
- const historyHtml=historyItems.length?historyItems.map(h=>"<div class=\"history-row\"><label class=\"check-option\"><input type=\"checkbox\" data-compare-history=\""+esc(h.id)+"\">比較</label><div><b>"+new Date(h.createdAt).toLocaleString()+"</b><small>"+esc(h.config?.weightProfileName||"自訂權重")+" · 檢查 "+(h.result?.examined||0)+" 組 · 符合 "+(h.result?.passed||0)+" 組 · Top 1 "+(h.result?.results?.[0]?.score??"—")+"</small></div><button class=\"small-btn\" data-view-history=\""+esc(h.id)+"\">查看結果</button><button class=\"small-btn delete\" data-delete-history=\""+esc(h.id)+"\">刪除</button></div>").join(""):"<p class=\"muted\">目前沒有搜尋紀錄。</p>";
+ const historyHtml=historyItems.length?historyItems.map(h=>{const score=h.result?.results?.[0]?.score;return "<article class=\"history-row\"><div class=\"history-top\"><label class=\"history-compare\"><input type=\"checkbox\" data-compare-history=\""+esc(h.id)+"\">比較</label><b class=\"history-date\">"+formatHistoryDateTime(h.createdAt)+"</b><span class=\"history-rank\">Top 1</span></div><div class=\"history-details\"><div class=\"history-detail\"><span>搜尋模式</span><strong>"+esc(h.config?.weightProfileName||"自訂權重")+"</strong></div><div class=\"history-detail\"><span>檢查組合</span><strong>"+Number(h.result?.examined||0).toLocaleString("en-US")+" 組</strong></div><div class=\"history-detail\"><span>符合條件</span><strong>"+Number(h.result?.passed||0).toLocaleString("en-US")+" 組</strong></div><div class=\"history-detail\"><span>Top 1 分數</span><strong>"+(Number.isFinite(Number(score))?Number(score).toFixed(2):"—")+"</strong></div></div><div class=\"history-actions\"><button class=\"small-btn\" data-view-history=\""+esc(h.id)+"\">查看結果</button><button class=\"small-btn delete\" data-delete-history=\""+esc(h.id)+"\">刪除</button></div></article>"}).join(""):"<p class=\"muted\">目前沒有搜尋紀錄。</p>";
  function buildResultShareText(item,index,character){
  const characterLabel=state.characters[character]?.name||character;
  const lines=[characterLabel+"｜最佳化配裝 #"+(index+1), "套裝："+item.setPair.fourPiece+"（4件）＋"+item.setPair.twoPiece+"（2件）", "啟發式副屬性分數："+Number(item.score).toFixed(2), "", "角色面板"];
@@ -486,7 +489,7 @@ $("#optimizer-panel").addEventListener("click",async e=>{
   const panelRows=PANEL_STATS.map(([id,label])=>{const a=Number(builds[0].panel?.[id]||0),b=Number(builds[1].panel?.[id]||0),delta=b-a;return '<div class="comparison-stat"><span>'+esc(label)+'</span><b>'+formatPanelStat(id,a)+' → '+formatPanelStat(id,b)+'</b><small>差 '+(delta>0?"+":"")+formatPanelStat(id,delta)+'</small></div>';}).join("");
   const buildCards=builds.map((item,i)=>{
    const run=runs[i],discs=[1,2,3,4,5,6].map(slot=>{const d=item.discs.find(x=>Number(x.slot)===slot);if(!d)return '<div class="comparison-disc"><b>位置 '+slot+'</b><span>資料不完整</span></div>';const main=(MAIN[slot]||[]).find(x=>x[0]===d.main);const subs=(d.subs||[]).map(sub=>{const st=STATS.find(x=>x.id===sub.id);return (st?.name||sub.id)+" +"+(1+Number(sub.count||0));}).join("、");return '<div class="comparison-disc"><b>位置 '+slot+'｜'+esc(d.set)+'</b><span>主屬性：'+esc(main?.[1]||d.main)+'</span><small>'+esc(subs)+'</small></div>';}).join("");
-   return '<article class="comparison-build"><h4>方案 '+String.fromCharCode(65+i)+'</h4><p class="muted">'+esc(new Date(run.createdAt).toLocaleString())+' · '+esc(run.config?.weightProfileName||"自訂權重")+'</p><div class="comparison-score">啟發式分數 '+Number(item.score).toFixed(2)+'</div><p><b>'+esc(item.setPair.fourPiece)+'</b>（4件）＋<b>'+esc(item.setPair.twoPiece)+'</b>（2件）</p><div class="comparison-discs">'+discs+'</div></article>';
+   return '<article class="comparison-build"><h4>方案 '+String.fromCharCode(65+i)+'</h4><p class="muted">'+esc(formatHistoryDateTime(run.createdAt))+' · '+esc(run.config?.weightProfileName||"自訂權重")+'</p><div class="comparison-score">啟發式分數 '+Number(item.score).toFixed(2)+'</div><p><b>'+esc(item.setPair.fourPiece)+'</b>（4件）＋<b>'+esc(item.setPair.twoPiece)+'</b>（2件）</p><div class="comparison-discs">'+discs+'</div></article>';
   }).join("");
   const box=$("#history-comparison");
   box.innerHTML='<div class="comparison-head"><h3>Top 1 配裝比較｜'+characterName(runs[0].character)+'</h3><button type="button" class="small-btn secondary" id="close-history-comparison">收起</button></div><p class="muted">面板差值（A → B）</p><div class="comparison-stats">'+panelRows+'</div><div class="comparison-builds">'+buildCards+'</div><p class="comparison-note">注意：不同權重模板的啟發式分數不可直接互比；面板差值僅反映目前模型計算結果，不代表實際傷害差值。</p>';
