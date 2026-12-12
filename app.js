@@ -197,19 +197,19 @@ function validateBackup(value){
   if(new Set(subIds).size!==4||subIds.includes(d.main)||rolls<4||rolls>5)throw new Error("副屬性重複、與主屬性衝突，或強化次數不合法。");
   ids.add(d.id);discById.set(d.id,d);
  }
- for(const c of ["wan","dan"]){
+ for(const c of Object.keys(data.characters)){
   if(!data.assignments[c]||typeof data.assignments[c]!=="object"||!data.characters[c]||!data.optimizer[c])throw new Error("角色或最佳化設定資料不完整。");
   for(const [slot,id] of Object.entries(data.assignments[c])){
    const disc=discById.get(id);
    if(!["1","2","3","4","5","6"].includes(slot)||!disc||Number(disc.slot)!==Number(slot))throw new Error("角色指派包含不存在或位置不符的驅動盤。");
   }
  }
- const assigned=[...Object.values(data.assignments.wan),...Object.values(data.assignments.dan)];
+ const assigned=Object.values(data.assignments).flatMap(slots=>Object.values(slots||{}));
  if(new Set(assigned).size!==assigned.length)throw new Error("同一件驅動盤被重複指派，已取消匯入。");
  if(data.history!==undefined&&!Array.isArray(data.history))throw new Error("歷史紀錄格式不正確。");
  return data;
 }
-async function importBackup(file){const parsed=JSON.parse(await file.text()),data=validateBackup(parsed);if(!confirm("匯入將完整取代目前這個瀏覽器中的庫存、角色配裝、最佳化設定與歷史紀錄。建議先匯出目前備份。確定繼續？"))return;state.discs=data.discs;state.assignments=data.assignments;state.characters={wan:{...DEFAULT_CHARACTER_DATA("wan"),...data.characters.wan},dan:{...DEFAULT_CHARACTER_DATA("dan"),...data.characters.dan}};state.optimizer={wan:{...DEFAULT_OPTIMIZER_CONFIG("wan"),...data.optimizer.wan},dan:{...DEFAULT_OPTIMIZER_CONFIG("dan"),...data.optimizer.dan}};state.weightProfiles=Array.isArray(data.weightProfiles)?data.weightProfiles:[];state.history=Array.isArray(data.history)?data.history.slice(0,20):[];state.optimizerResults=null;await persist();renderAll();alert("備份匯入完成。")}
+async function importBackup(file){const parsed=JSON.parse(await file.text()),data=validateBackup(parsed);if(!confirm("匯入將完整取代目前這個瀏覽器中的庫存、角色配裝、最佳化設定與歷史紀錄。建議先匯出目前備份。確定繼續？"))return;state.discs=data.discs;state.characters={};state.assignments={};state.optimizer={};for(const id of Object.keys(data.characters)){const defaults=DEFAULT_CHARACTER_DATA(id),saved=data.characters[id];state.characters[id]={...defaults,...saved,base:{...defaults.base,...saved.base},weapon:{...defaults.weapon,...saved.weapon}};state.assignments[id]={...(data.assignments[id]||{})};state.optimizer[id]={...DEFAULT_OPTIMIZER_CONFIG(id),...(data.optimizer[id]||{})};}state.weightProfiles=Array.isArray(data.weightProfiles)?data.weightProfiles:[];state.history=Array.isArray(data.history)?data.history.slice(0,20):[];state.character=state.characters[state.character]?state.character:"wan";state.optimizerCharacter=state.characters[state.optimizerCharacter]?state.optimizerCharacter:(Object.keys(state.characters).find(id=>id!=="wan")||"wan");state.optimizerResults=null;await persist();renderAll();alert("備份匯入完成。")}
 $("#export-backup").addEventListener("click",downloadBackup);
 $("#import-backup").addEventListener("click",()=>$("#backup-file").click());
 $("#backup-file").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{await importBackup(file)}catch(error){alert("匯入失敗："+(error.message||"檔案無法讀取"))}e.target.value=""});
@@ -526,4 +526,23 @@ $("#optimizer-panel").addEventListener("click",async e=>{
  state.history=state.history.slice(0,20);persist();renderOptimizer();
 });
 
+
+$("#character-form").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const name=$("#new-character-name").value.trim();
+ if(!name){alert("請輸入角色名稱。");return;}
+ const id="custom-"+Date.now();
+ const base=Object.fromEntries(["hp","atk","def","cr","cd","ap"].map(key=>[key,$("#new-base-"+key).value]));
+ if(Object.values(base).some(v=>v===""||!Number.isFinite(Number(v)))){alert("請完整輸入角色基礎面板。");return;}
+ const weapon={baseStat:$("#new-weapon-base-stat").value,baseValue:$("#new-weapon-base-value").value};
+ if(weapon.baseValue===""||!Number.isFinite(Number(weapon.baseValue))){alert("請輸入武器基礎數值。");return;}
+ for(const key of WEAPON_BONUS_KEYS)weapon[key]="";
+ weapon[$("#new-weapon-bonus-key").value]=$("#new-weapon-bonus-value").value||"0";
+ state.characters[id]={name,special:false,base,weapon};
+ state.assignments[id]={};state.optimizer[id]=DEFAULT_OPTIMIZER_CONFIG(id);
+ state.character=id;state.optimizerCharacter=id;state.optimizerMode="general";
+ $("#character-dialog").close();e.currentTarget.reset();await persist();renderAll();
+});
+$("#cancel-character-dialog").addEventListener("click",()=>$("#character-dialog").close());
+$("#cancel-character-dialog-bottom").addEventListener("click",()=>$("#character-dialog").close());
 load();
