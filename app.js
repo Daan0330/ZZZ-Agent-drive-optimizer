@@ -276,7 +276,8 @@ $("#character-panel").onclick=e=>{
  const add=e.target.dataset.addSlot,change=e.target.dataset.changeSlot,remove=e.target.dataset.removeSlot,pick=e.target.dataset.pickDisc;
  if(add){state.discPicker={slot:Number(add),set:"all",main:"all",subs:[],expanded:null};renderCharacter();requestAnimationFrame(()=>$("#character-panel .disc-picker")?.scrollIntoView({behavior:"smooth",block:"start"}));return}
  if(pick){const d=state.discs.find(x=>x.id===pick);if(d){state.assignments[state.character][d.slot]=d.id;state.discPicker.slot=null;persist();renderAll()}return}
- if(change){state.discPicker={slot:Number(change),set:"all",main:"all",subs:[],expanded:null};renderCharacter();requestAnimationFrame(()=>$("#character-panel .disc-picker")?.scrollIntoView({behavior:"smooth",block:"start"}));return}\n if(remove&&confirm("確定卸下位置 "+remove+" 的驅動盤？")){delete state.assignments[state.character][remove];persist();renderAll()}
+ if(change){state.discPicker={slot:Number(change),set:"all",main:"all",subs:[],expanded:null};renderCharacter();requestAnimationFrame(()=>$("#character-panel .disc-picker")?.scrollIntoView({behavior:"smooth",block:"start"}));return}
+ if(remove&&confirm("確定卸下位置 "+remove+" 的驅動盤？")){delete state.assignments[state.character][remove];persist();renderAll()}
 };
 $("#character-panel").addEventListener("change",e=>{if(e.target.id==="picker-set"){state.discPicker.set=e.target.value;state.discPicker.expanded=null;renderCharacter();return}if(e.target.id==="picker-main"){state.discPicker.main=e.target.value;const selectedMain=state.discPicker.main;if(selectedMain!=="all"&&STATS.some(st=>st.id===selectedMain))state.discPicker.subs=state.discPicker.subs.filter(id=>id!==selectedMain);state.discPicker.expanded=null;renderCharacter();return}if(e.target.dataset.pickerSub){const id=e.target.dataset.pickerSub;state.discPicker.subs=e.target.checked?[...state.discPicker.subs,id]:state.discPicker.subs.filter(x=>x!==id);renderCharacter();return}});
 
