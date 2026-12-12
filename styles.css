@@ -114,3 +114,5 @@
 .main-filter-row>span{white-space:nowrap;flex:none}
 .main-filter-row select{width:100%;min-width:0;padding:9px 8px;font-size:13px}
 .character-config-toggle{cursor:pointer;touch-action:manipulation}
+
+.backup-actions{flex-wrap:wrap}.backup-actions .small-btn{white-space:nowrap}
