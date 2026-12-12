@@ -159,6 +159,61 @@ assert.equal(O.validateBuild(uiAliasBuild).ok,true,"UI stat aliases should valid
 assert.equal(O.getDiscTotals(uiAliasBuild).cr_pct,28.8,"UI CR aliases should contribute to panel totals");
 const aliasMainConflict={...uiAliasBuild[3],main:"cr",subs:[{id:"cr",count:1},{id:"cd",count:1},{id:"ap",count:1},{id:"pen",count:1}]};
 assert.equal(O.validateBuild([...uiAliasBuild.slice(0,3),aliasMainConflict,...uiAliasBuild.slice(4)]).ok,false,"main/substat alias duplicates must be rejected");
+// Candidate pre-filtering: slots 1-3 require an effective substat;
+// slots 4-6 are deliberately left untouched.
+function candidateDisc(slot, id, subIds, set) {
+  return {id,slot,set,main:slot===1?"hp_flat":slot===2?"atk_flat":slot===3?"def_flat":slot===4?"hp_pct":slot===5?"atk_pct":"def_pct",
+    subs:subIds.map(stat=>({id:stat,count:0}))};
+}
+const filterInventory=[];
+for(let slot=1;slot<=6;slot++){
+  const set=slot<=4?"星之碑":"棘刺玫瑰";
+  if(slot<=3){
+    filterInventory.push(candidateDisc(slot,"effective-"+slot,["atk_pct","hp_flat","def_flat","ap_flat"],set));
+    filterInventory.push(candidateDisc(slot,"irrelevant-"+slot,["cd_pct","hp_flat","def_flat","ap_flat"],set));
+  }else{
+    filterInventory.push(candidateDisc(slot,"unfiltered-a-"+slot,["cd_pct","hp_flat","def_flat","ap_flat"],set));
+    filterInventory.push(candidateDisc(slot,"unfiltered-b-"+slot,["cd_pct","hp_flat","def_flat","ap_flat"],set));
+  }
+}
+const generalFilter=O.optimize({
+  discs:filterInventory,character:"dan",
+  base:{hp:10000,atk:1000,def:800,ap:100,cr:100,cd:50},weapon:{},
+  fourPieceSets:["星之碑"],twoPieceSets:["棘刺玫瑰"],
+  weights:{cr_pct:1},enabledStats:["cr_pct"],
+  constraints:{atk:{enabled:true,min:1000}}
+});
+assert.equal(generalFilter.candidateStats[1].before,2);
+assert.equal(generalFilter.candidateStats[1].after,1,"slot 1 should keep a disc with attack% because ATK has a hard minimum");
+assert.equal(generalFilter.candidateStats[2].after,1);
+assert.equal(generalFilter.candidateStats[3].after,1);
+assert.equal(generalFilter.candidateStats[4].after,2,"slot 4 must not be filtered");
+assert.equal(generalFilter.candidateStats[5].after,2,"slot 5 must not be filtered");
+assert.equal(generalFilter.candidateStats[6].after,2,"slot 6 must not be filtered");
+assert.equal(generalFilter.examined,8,"only filtered slot 1-3 candidates should reduce the combination count");
+
+const crInventory=filterInventory.map(d=>({...d,subs:d.subs.map(s=>({...s,id:s.id==="atk_pct"?"cr_pct":s.id}))}));
+const generalCrFilter=O.optimize({
+  discs:crInventory,character:"dan",
+  base:{hp:10000,atk:1000,def:800,ap:100,cr:128,cd:50},weapon:{},
+  fourPieceSets:["星之碑"],twoPieceSets:["棘刺玫瑰"],
+  weights:{cr_pct:1},enabledStats:["cr_pct"],
+  constraints:{cr:{enabled:true,min:128}}
+});
+assert.equal(generalCrFilter.candidateStats[1].after,1,"general CR target must not treat CD as an effective CR substat");
+const wanInventory=filterInventory.map(d=>({...d,subs:d.subs.map(s=>({...s,id:"cd_pct"}))}));
+const wanCrFilter=O.optimize({
+  discs:wanInventory,character:"wan",
+  base:{hp:10000,atk:1000,def:800,ap:100,cr:128,cd:50},weapon:{},
+  fourPieceSets:["星之碑"],twoPieceSets:["棘刺玫瑰"],
+  weights:{cr_pct:1},enabledStats:["cr_pct"],
+  constraints:{cr:{enabled:true,min:128}}
+});
+assert.equal(wanCrFilter.candidateStats[1].after,2,"Wan's CD-to-CR conversion must make CD substats effective");
+assert.equal(wanCrFilter.candidateStats[2].after,2);
+assert.equal(wanCrFilter.candidateStats[3].after,2);
+assert.equal(wanCrFilter.candidateStats[4].after,2,"Wan's special rule must not affect slots 4-6");
+
 console.log("optimizer core tests passed");
 
 (async()=>{
