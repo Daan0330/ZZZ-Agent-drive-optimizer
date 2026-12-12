@@ -56,7 +56,7 @@ const panelResult = O.calculatePanel("dan",
   panelBuild
 );
 assert.equal(panelResult.ok,true);
-assert.equal(panelResult.panel.def,2733,"DEF example should round 2733.08 to 2733");
+assert.equal(panelResult.panel.def,2734,"DEF example should ceil 2733.08 to 2734");
 assert.equal(panelResult.discTotals.def_pct,120,"48% slot 6 main plus 72% DEF substats");
 assert.equal(panelResult.discTotals.def_flat,214,"slot 3 main DEF 184 plus two flat DEF substats 30");
 
