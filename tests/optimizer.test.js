@@ -20,6 +20,18 @@ const build = [
 
 assert.equal(O.validateBuild(build).ok,true);
 assert.equal(O.getSetBonuses(build).def_pct,32,"two 2pc DEF effects should stack");
+const apSetBuild = [
+  {slot:1,set:"讖羽之誓"},{slot:2,set:"讖羽之誓"},{slot:3,set:"讖羽之誓"},{slot:4,set:"讖羽之誓"},
+  {slot:5,set:"自由藍調"},{slot:6,set:"自由藍調"}
+];
+const apSetBonuses=O.getSetBonuses(apSetBuild);
+assert.equal(apSetBonuses.ap_flat,60,"讖羽之誓 and 自由藍調 should grant +30 AP each");
+assert.equal(O.formatSetBonuses(apSetBonuses),"異常精通 +60點","flat anomaly proficiency must display points, not percent");
+assert.deepEqual(O.SET_EFFECTS["原始龐克"],{shield_pct:15},"Proto Punk 2pc shield effect should be represented");
+assert.deepEqual(O.SET_EFFECTS["如影相隨"],{dmg_aftershock_dash:15},"Shadow Harmony 2pc damage effect should be represented");
+assert.deepEqual(O.SET_EFFECTS["山大王"],{daze_pct:6},"King of the Summit 2pc Daze effect should be represented");
+assert.deepEqual(O.SET_EFFECTS["拂曉生花"],{dmg_basic:15},"Dawn's Bloom 2pc Basic Attack DMG effect should be represented");
+assert.equal(O.formatSetBonuses({def_pct:16,cr_pct:8,er_pct:20,pen_ratio:8,am_pct:8,shield_pct:15,dmg_basic:15}),"防禦力 +16%、暴擊率 +8%、能量自動回復 +20%、穿透率 +8%、異常掌控 +8%、護盾量 +15%、普通攻擊傷害 +15%","all displayed percentage effects should use readable labels and percent units");
 assert.equal(O.roundHalfUp(2733.49),2733);
 assert.equal(O.roundHalfUp(2733.50),2734);
 assert.equal(O.roundPanelStat(2703.08),2703,"a zero tenths digit should keep the integer panel value");
