@@ -215,6 +215,13 @@ assert.equal(wanCrFilter.candidateStats[1].after,2,"Wan's CD-to-CR conversion mu
 assert.equal(wanCrFilter.candidateStats[2].after,2);
 assert.equal(wanCrFilter.candidateStats[3].after,2);
 assert.equal(wanCrFilter.candidateStats[4].after,2,"Wan's special rule must not affect slots 4-6");
+const wanWeightedCrFilter=O.optimize({
+  discs:wanInventory,character:"wan",
+  base:{hp:10000,atk:1000,def:800,ap:100,cr:5,cd:50},weapon:{},
+  fourPieceSets:["星之碑"],twoPieceSets:["棘刺玫瑰"],
+  weights:{cr_pct:1},enabledStats:["cr_pct"]
+});
+assert.equal(wanWeightedCrFilter.candidateStats[1].after,2,"Wan's CD conversion should apply when CR is enabled as a ranking target even without a CR minimum constraint");
 
 console.log("optimizer core tests passed");
 
