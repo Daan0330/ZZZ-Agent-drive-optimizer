@@ -126,6 +126,7 @@ const extraConstraintInput={
   discs:extraConstraintBuild.map((d,i)=>({...d,id:"extra-constraint-"+i})),
   character:"dan",base:{hp:10000,atk:1000,def:800,ap:100,cr:5,cd:50},weapon:{},
   fourPieceSets:["星之碑"],twoPieceSets:["棘刺玫瑰"],
+  weights:{cr_pct:1},enabledStats:["cr_pct"],
   constraints:{am_pct:{enabled:true,min:31}}
 };
 assert.equal(O.optimize(extraConstraintInput).results.length,0,"optimizer should reject builds below drive-disc bonus constraint");
