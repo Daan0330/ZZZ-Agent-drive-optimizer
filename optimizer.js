@@ -57,6 +57,12 @@
   const STAT_ALIASES = Object.freeze({cr:"cr_pct",cd:"cd_pct",ap:"ap_flat",pen:"pen_flat"});
   const canonicalStatId = id => STAT_ALIASES[id] || id;
   const roundHalfUp = value => Math.floor(value + 0.5);
+  // Match the in-game integer panel: only round up when the tenths digit is non-zero.
+  const roundPanelStat = value => {
+    const integer = Math.floor(value);
+    const tenthsDigit = Math.floor((value - integer) * 10 + 1e-8);
+    return tenthsDigit === 0 ? integer : Math.ceil(value - 1e-9);
+  };
 
   function validateBuild(discs) {
     if (!Array.isArray(discs) || discs.length !== 6) return { ok: false, reason: "必須剛好有六件驅動盤" };
@@ -111,7 +117,7 @@
     const d = getDiscTotals(discs);
     const s = getSetBonuses(discs);
     const pct = key => (Number(weapon[key]||0) + d[key] + s[key]) / 100;
-    const ceilPanelStat = value => Math.ceil(value - 1e-9);
+    const ceilPanelStat = roundPanelStat;
     const panel = {
       hp: ceilPanelStat(Number(base.hp) * (1 + pct("hp_pct")) + d.hp_flat),
       atk: ceilPanelStat(Number(base.atk) * (1 + pct("atk_pct")) + d.atk_flat),
@@ -333,6 +339,6 @@
   root.ZZZOptimizer = Object.freeze({
     SET_EFFECTS, MAIN_STATS, SUBSTAT_VALUES, STAT_ALIASES, canonicalStatId, validateBuild, countSets, getSetBonuses,
     getDiscTotals, calculatePanel, buildSetPairs, scoreBuild, compareScoredBuilds, passesConstraints, optimize, optimizeAsync,
-    roundHalfUp
+    roundHalfUp, roundPanelStat
   });
 })(window);
