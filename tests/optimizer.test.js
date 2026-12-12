@@ -28,6 +28,12 @@ const apSetBonuses=O.getSetBonuses(apSetBuild);
 assert.equal(apSetBonuses.ap_flat,60,"讖羽之誓 and 自由藍調 should grant +30 AP each");
 assert.equal(O.formatSetBonuses(apSetBonuses),"異常精通 +60點","flat anomaly proficiency must display points, not percent");
 assert.deepEqual(O.SET_EFFECTS["原始龐克"],{shield_pct:15},"Proto Punk 2pc shield effect should be represented");
+assert.ok(Object.values(O.SET_EFFECTS).every(effect=>Object.keys(effect).length>0),"every selectable 2pc set should have an explicit effect");
+const everyEffectKey=[...new Set(Object.values(O.SET_EFFECTS).flatMap(effect=>Object.keys(effect)))];
+const everyEffectSummary=O.formatSetBonuses(Object.fromEntries(everyEffectKey.map(key=>[key,1])));
+for(const key of everyEffectKey)assert.ok(!everyEffectSummary.includes(key),"set effect key "+key+" should have a readable label");
+assert.ok(everyEffectSummary.includes("異常精通 +1點"),"Anomaly Proficiency must use points");
+
 assert.deepEqual(O.SET_EFFECTS["如影相隨"],{dmg_aftershock_dash:15},"Shadow Harmony 2pc damage effect should be represented");
 assert.deepEqual(O.SET_EFFECTS["山大王"],{daze_pct:6},"King of the Summit 2pc Daze effect should be represented");
 assert.deepEqual(O.SET_EFFECTS["拂曉生花"],{dmg_basic:15},"Dawn's Bloom 2pc Basic Attack DMG effect should be represented");
