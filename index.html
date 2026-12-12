@@ -34,10 +34,7 @@
     </section>
     <section id="characters" class="page">
       <div class="section-head"><div><p class="eyebrow">AGENT LOADOUT</p><h2>角色配裝</h2></div></div>
-      <div class="character-switch">
-        <button class="character active" data-character="wan">挽晝</button>
-        <button class="character" data-character="dan">蕾米埃爾·丹</button>
-      </div>
+      <div class="character-switch" id="character-switch"></div>
       <div id="character-panel"></div>
     </section>
     <section id="optimizer" class="page">
@@ -56,6 +53,27 @@
       <div id="sub-fields"></div>
       <p id="validation" class="validation" aria-live="polite"></p>
       <div class="dialog-actions"><button type="button" class="secondary" id="cancel-form">取消</button><button type="submit" class="secondary" id="save-add">儲存再新增</button><button type="submit" class="primary" id="save-disc">儲存</button></div>
+    </form>
+  </dialog>
+  <dialog id="character-dialog">
+    <form id="character-form" method="dialog">
+      <div class="dialog-head"><div><p class="eyebrow">NEW AGENT</p><h2>新增角色</h2></div><button type="button" class="icon-btn" id="cancel-character-dialog" aria-label="取消">✕</button></div>
+      <label>角色名稱<input id="new-character-name" required maxlength="40"></label>
+      <h3 class="config-subtitle">角色基礎面板</h3>
+      <div class="config-grid">
+        <label class="stat-field">生命值<input id="new-base-hp" type="number" min="0" step="any" required></label>
+        <label class="stat-field">攻擊力<input id="new-base-atk" type="number" min="0" step="any" required></label>
+        <label class="stat-field">防禦力<input id="new-base-def" type="number" min="0" step="any" required></label>
+        <label class="stat-field">暴擊率<input id="new-base-cr" type="number" min="0" step="any" required></label>
+        <label class="stat-field">暴擊傷害<input id="new-base-cd" type="number" min="0" step="any" required></label>
+        <label class="stat-field">異常精通<input id="new-base-ap" type="number" min="0" step="any" required></label>
+      </div>
+      <h3 class="config-subtitle">武器面板</h3>
+      <label>武器基礎屬性<select id="new-weapon-base-stat"><option value="atk">基礎攻擊力</option><option value="hp">基礎生命值</option><option value="def">基礎防禦力</option><option value="ap">異常精通</option></select></label>
+      <label>武器基礎數值<input id="new-weapon-base-value" type="number" min="0" step="any" required></label>
+      <label>武器加成<select id="new-weapon-bonus-key"><option value="atk_pct">攻擊力%</option><option value="hp_pct">生命值%</option><option value="def_pct">防禦力%</option><option value="ap_flat">異常精通</option><option value="cr_pct">暴擊率%</option><option value="cd_pct">暴擊傷害%</option></select></label>
+      <label>武器加成數值<input id="new-weapon-bonus-value" type="number" min="0" step="any" value="0"></label>
+      <div class="dialog-actions"><button type="button" class="secondary" id="cancel-character-dialog-bottom">取消</button><button type="submit" class="primary">建立角色</button></div>
     </form>
   </dialog>
   <script src="./optimizer.js"></script>

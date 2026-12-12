@@ -118,11 +118,14 @@
     const s = getSetBonuses(discs);
     const pct = key => (Number(weapon[key]||0) + d[key] + s[key]) / 100;
     const ceilPanelStat = roundPanelStat;
+    const panelBase={...base};
+    const weaponBaseStat=weapon.baseStat;
+    if(["hp","atk","def","ap"].includes(weaponBaseStat))panelBase[weaponBaseStat]=Number(panelBase[weaponBaseStat]||0)+Number(weapon.baseValue||0);
     const panel = {
-      hp: ceilPanelStat(Number(base.hp) * (1 + pct("hp_pct")) + d.hp_flat),
-      atk: ceilPanelStat(Number(base.atk) * (1 + pct("atk_pct")) + d.atk_flat),
-      def: ceilPanelStat(Number(base.def) * (1 + pct("def_pct")) + d.def_flat),
-      ap: roundHalfUp(Number(base.ap) + Number(weapon.ap_flat||0) + d.ap_flat + s.ap_flat),
+      hp: ceilPanelStat(Number(panelBase.hp) * (1 + pct("hp_pct")) + d.hp_flat),
+      atk: ceilPanelStat(Number(panelBase.atk) * (1 + pct("atk_pct")) + d.atk_flat),
+      def: ceilPanelStat(Number(panelBase.def) * (1 + pct("def_pct")) + d.def_flat),
+      ap: roundHalfUp(Number(panelBase.ap) + Number(weapon.ap_flat||0) + d.ap_flat + s.ap_flat),
       cr: Number(base.cr) + Number(weapon.cr_pct||0) + d.cr_pct + s.cr_pct,
       cd: Number(base.cd) + Number(weapon.cd_pct||0) + d.cd_pct + s.cd_pct
     };
