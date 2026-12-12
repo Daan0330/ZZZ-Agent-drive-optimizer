@@ -266,7 +266,8 @@ console.log("optimizer core tests passed");
     discs:build.map((d,i)=>({...d,id:"cancel-piece-"+i})),
     character:"dan",
     base:{hp:10000,atk:1000,def:887,ap:100,cr:5,cd:50},
-    weapon:{},fourPieceSets:["星之碑"],twoPieceSets:["棘刺玫瑰"]
+    weapon:{},fourPieceSets:["星之碑"],twoPieceSets:["棘刺玫瑰"],
+    weights:{cr_pct:1},enabledStats:["cr_pct"]
   },{shouldCancel:()=>true});
   assert.equal(cancelled.cancelled,true,"async search should honor cancellation");
   console.log("optimizer async tests passed");
