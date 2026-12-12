@@ -10,10 +10,14 @@ const MAIN = {
   5:[["hp_pct","生命值",30],["atk_pct","攻擊力",30],["def_pct","防禦力",48],["pen_ratio","穿透率",24],["dmg_phys","物理傷害",30],["dmg_fire","火屬性傷害",30],["dmg_ice","冰屬性傷害",30],["dmg_elec","電屬性傷害",30],["dmg_ether","以太傷害",30],["dmg_wind","風屬性傷害",30]],
   6:[["hp_pct","生命值",30],["atk_pct","攻擊力",30],["def_pct","防禦力",48],["am","異常掌控",30],["er","能量自動回復",60],["impact","衝擊力",18]]
 };
-const DEFAULT_CHARACTER_DATA=character=>character==="dan"
- ?({base:{hp:"5736",atk:"1369",def:"887",ap:"77",cr:"33.8",cd:"50"},weapon:{hp_pct:"",atk_pct:"36",def_pct:"",ap_flat:"",cr_pct:"",cd_pct:""}})
- :({base:{hp:"5736",atk:"626",def:"887",ap:"77",cr:"33.8",cd:"50"},weapon:{hp_pct:"",atk_pct:"",def_pct:"48",ap_flat:"",cr_pct:"",cd_pct:""}});
-const isLegacyDanDefault=data=>!!data&&data.base?.hp==="5736"&&data.base?.atk==="626"&&data.base?.def==="887"&&data.base?.ap==="77"&&data.base?.cr==="33.8"&&data.base?.cd==="50"&&data.weapon?.def_pct==="48"&&["hp_pct","atk_pct","ap_flat","cr_pct","cd_pct"].every(k=>data.weapon?.[k]==="");
+const WEAPON_BONUS_KEYS=["hp_pct","atk_pct","def_pct","ap_flat","cr_pct","cd_pct"];
+const DEFAULT_CHARACTER_DATA=character=>{
+ if(character==="wan")return {name:"挽晝",special:true,base:{hp:"5736",atk:"626",def:"441",ap:"77",cr:"33.8",cd:"50"},weapon:{baseStat:"def",baseValue:"441",hp_pct:"",atk_pct:"",def_pct:"48",ap_flat:"",cr_pct:"",cd_pct:""}};
+ if(character==="dan")return {name:"蕾米埃爾·丹",special:false,base:{hp:"7482",atk:"823",def:"600",ap:"170",cr:"5",cd:"50"},weapon:{baseStat:"atk",baseValue:"743",hp_pct:"",atk_pct:"36",def_pct:"",ap_flat:"",cr_pct:"",cd_pct:""}};
+ return {name:"",special:false,base:{hp:"",atk:"",def:"",ap:"",cr:"",cd:""},weapon:{baseStat:"atk",baseValue:"",hp_pct:"",atk_pct:"",def_pct:"",ap_flat:"",cr_pct:"",cd_pct:""}};
+};
+const isLegacyDanDefault=data=>!!data&&data.base?.hp==="5736"&&data.base?.atk==="1369"&&data.base?.def==="887"&&data.base?.ap==="77"&&data.base?.cr==="33.8"&&data.base?.cd==="50"&&data.weapon?.atk_pct==="36"&&["hp_pct","def_pct","ap_flat","cr_pct","cd_pct"].every(k=>data.weapon?.[k]==="");
+const isLegacyWanDefault=data=>!!data&&data.base?.hp==="5736"&&data.base?.atk==="626"&&data.base?.def==="887"&&data.base?.ap==="77"&&data.base?.cr==="33.8"&&data.base?.cd==="50"&&data.weapon?.def_pct==="48";
 const DEFAULT_OPTIMIZER_CONFIG=character=>({
  fourPieceSets:character==="wan"?["星之碑"]:[],
  twoPieceSets:character==="wan"?["炎獄重金屬","啄木鳥電音","棘刺玫瑰"]:[],
@@ -25,10 +29,35 @@ const DEFAULT_OPTIMIZER_CONFIG=character=>({
  includeOtherCharacters:false
 });
 let optimizerCancelRequested=false;
-const state={discs:[],assignments:{wan:{},dan:{}},characters:{wan:DEFAULT_CHARACTER_DATA("wan"),dan:DEFAULT_CHARACTER_DATA("dan")},baseEditing:false,characterConfigOpen:false,characterConfigDraft:null,discPicker:{slot:null,set:"all",main:"all",subs:[],expanded:null},optimizer:{wan:DEFAULT_OPTIMIZER_CONFIG("wan"),dan:DEFAULT_OPTIMIZER_CONFIG("dan")},weightProfiles:[],history:[],optimizerResults:null,editing:null,character:"wan"};
+const state={discs:[],assignments:{wan:{},dan:{}},characters:{wan:DEFAULT_CHARACTER_DATA("wan"),dan:DEFAULT_CHARACTER_DATA("dan")},baseEditing:false,characterConfigOpen:false,characterConfigDraft:null,discPicker:{slot:null,set:"all",main:"all",subs:[],expanded:null},optimizer:{wan:DEFAULT_OPTIMIZER_CONFIG("wan"),dan:DEFAULT_OPTIMIZER_CONFIG("dan")},optimizerMode:"wan",optimizerCharacter:"dan",weightProfiles:[],history:[],optimizerResults:null,editing:null,character:"wan"};
+const characterName=id=>state.characters[id]?.name||id;
+const numericWeapon=weapon=>Object.fromEntries(Object.entries(weapon||{}).map(([k,v])=>[k,k==="baseStat"?v:Number(v||0)]));
 const $=s=>document.querySelector(s);
 const dbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open("zzz-drive-optimizer",1);req.onupgradeneeded=()=>req.result.createObjectStore("data");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
-function applySavedData(saved){if(!saved)return;state.weightProfiles=Array.isArray(saved.weightProfiles)?saved.weightProfiles:[];state.discs=saved.discs||[];state.assignments=saved.assignments||{wan:{},dan:{}};state.characters={wan:{...DEFAULT_CHARACTER_DATA("wan"),...(saved.characters?.wan||{}),base:{...DEFAULT_CHARACTER_DATA("wan").base,...(saved.characters?.wan?.base||{})},weapon:{...DEFAULT_CHARACTER_DATA("wan").weapon,...(saved.characters?.wan?.weapon||{})}},dan:{...DEFAULT_CHARACTER_DATA("dan"),...(saved.characters?.dan||{}),base:{...DEFAULT_CHARACTER_DATA("dan").base,...(saved.characters?.dan?.base||{})},weapon:{...DEFAULT_CHARACTER_DATA("dan").weapon,...(saved.characters?.dan?.weapon||{})}}};if(isLegacyDanDefault(saved.characters?.dan))state.characters.dan=DEFAULT_CHARACTER_DATA("dan");for(const c of ["wan","dan"]){for(const [k,v] of Object.entries(DEFAULT_CHARACTER_DATA(c).base))if(state.characters[c].base[k]==="")state.characters[c].base[k]=v;if(Object.values(state.characters[c].weapon).every(v=>v===""))state.characters[c].weapon={...DEFAULT_CHARACTER_DATA(c).weapon};}state.optimizer={wan:{...DEFAULT_OPTIMIZER_CONFIG("wan"),...(saved.optimizer?.wan||{})},dan:{...DEFAULT_OPTIMIZER_CONFIG("dan"),...(saved.optimizer?.dan||{})}};for(const c of ["wan","dan"]){const old=state.optimizer[c].constraints||{};state.optimizer[c].constraints=Object.fromEntries(PANEL_STATS.map(([id])=>[id,{enabled:!!old[id]?.enabled,min:old[id]?.min??"",max:old[id]?.max??""}]))}state.history=saved.history||[]}
+function applySavedData(saved){
+ if(!saved)return;
+ state.weightProfiles=Array.isArray(saved.weightProfiles)?saved.weightProfiles:[];
+ state.discs=saved.discs||[];
+ state.characters={};
+ for(const id of ["wan","dan",...Object.keys(saved.characters||{}).filter(k=>!["wan","dan"].includes(k))]){
+  const defaults=DEFAULT_CHARACTER_DATA(id),old=saved.characters?.[id]||{};
+  state.characters[id]={...defaults,...old,name:old.name||defaults.name,base:{...defaults.base,...(old.base||{})},weapon:{...defaults.weapon,...(old.weapon||{})}};
+ }
+ if(isLegacyWanDefault(saved.characters?.wan))state.characters.wan=DEFAULT_CHARACTER_DATA("wan");
+ if(isLegacyDanDefault(saved.characters?.dan))state.characters.dan=DEFAULT_CHARACTER_DATA("dan");
+ state.assignments={};
+ for(const id of Object.keys(state.characters))state.assignments[id]={...(saved.assignments?.[id]||{})};
+ state.optimizer={};
+ for(const id of Object.keys(state.characters)){
+  const old=saved.optimizer?.[id]||{};
+  state.optimizer[id]={...DEFAULT_OPTIMIZER_CONFIG(id),...old};
+  const constraints=state.optimizer[id].constraints||{};
+  state.optimizer[id].constraints=Object.fromEntries(PANEL_STATS.map(([key])=>[key,{enabled:!!constraints[key]?.enabled,min:constraints[key]?.min??"",max:constraints[key]?.max??""]]));
+ }
+ state.history=Array.isArray(saved.history)?saved.history:[];
+ if(!state.characters[state.character])state.character="wan";
+ if(!state.characters[state.optimizerCharacter])state.optimizerCharacter=Object.keys(state.characters).find(id=>id!=="wan")||"wan";
+}
 function loadLocalFallback(){try{const saved=JSON.parse(localStorage.getItem("zzz-drive-data")||"null");applySavedData(saved)}catch(error){console.warn("Local backup could not be loaded",error)}renderAll()}
 async function load(){try{const db=await dbPromise;const tx=db.transaction("data","readonly");const req=tx.objectStore("data").get("app");req.onsuccess=()=>{if(req.result)applySavedData(req.result);else loadLocalFallback();renderAll()};req.onerror=loadLocalFallback}catch(e){loadLocalFallback()}}
 async function persist(){const data={discs:state.discs,assignments:state.assignments,characters:state.characters,optimizer:state.optimizer,weightProfiles:state.weightProfiles,history:state.history};try{const db=await dbPromise;const tx=db.transaction("data","readwrite");tx.objectStore("data").put(data,"app")}catch(e){localStorage.setItem("zzz-drive-data",JSON.stringify(data))}}
