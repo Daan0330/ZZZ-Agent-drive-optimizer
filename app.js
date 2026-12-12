@@ -12,12 +12,13 @@ const MAIN = {
 };
 const WEAPON_BONUS_KEYS=["hp_pct","atk_pct","def_pct","ap_flat","cr_pct","cd_pct"];
 const DEFAULT_CHARACTER_DATA=character=>{
- if(character==="wan")return {name:"挽晝",special:true,base:{hp:"5736",atk:"626",def:"441",ap:"77",cr:"33.8",cd:"50"},weapon:{baseStat:"def",baseValue:"441",hp_pct:"",atk_pct:"",def_pct:"48",ap_flat:"",cr_pct:"",cd_pct:""}};
+ if(character==="wan")return {name:"挽晝",special:true,base:{hp:"5736",atk:"626",def:"441",ap:"77",cr:"33.8",cd:"50"},weapon:{baseStat:"def",baseValue:"446",hp_pct:"",atk_pct:"",def_pct:"48",ap_flat:"",cr_pct:"",cd_pct:""}};
  if(character==="dan")return {name:"蕾米埃爾·丹",special:false,base:{hp:"7482",atk:"823",def:"600",ap:"170",cr:"5",cd:"50"},weapon:{baseStat:"atk",baseValue:"743",hp_pct:"",atk_pct:"36",def_pct:"",ap_flat:"",cr_pct:"",cd_pct:""}};
  return {name:"",special:false,base:{hp:"",atk:"",def:"",ap:"",cr:"",cd:""},weapon:{baseStat:"atk",baseValue:"",hp_pct:"",atk_pct:"",def_pct:"",ap_flat:"",cr_pct:"",cd_pct:""}};
 };
 const isLegacyDanDefault=data=>!!data&&data.base?.hp==="5736"&&data.base?.atk==="1369"&&data.base?.def==="887"&&data.base?.ap==="77"&&data.base?.cr==="33.8"&&data.base?.cd==="50"&&data.weapon?.atk_pct==="36"&&["hp_pct","def_pct","ap_flat","cr_pct","cd_pct"].every(k=>data.weapon?.[k]==="");
 const isLegacyWanDefault=data=>!!data&&data.base?.hp==="5736"&&data.base?.atk==="626"&&data.base?.def==="887"&&data.base?.ap==="77"&&data.base?.cr==="33.8"&&data.base?.cd==="50"&&data.weapon?.def_pct==="48";
+const migrateWanWeaponBase=data=>{if(Number(data?.base?.def)===441&&data?.weapon?.baseStat==="def"&&Number(data?.weapon?.baseValue)===441&&Number(data?.weapon?.def_pct)===48)data.weapon.baseValue="446";return data;};
 const DEFAULT_OPTIMIZER_CONFIG=character=>({
  fourPieceSets:character==="wan"?["星之碑"]:[],
  twoPieceSets:character==="wan"?["炎獄重金屬","啄木鳥電音","棘刺玫瑰"]:[],
@@ -43,6 +44,7 @@ function applySavedData(saved){
   const defaults=DEFAULT_CHARACTER_DATA(id),old=saved.characters?.[id]||{};
   state.characters[id]={...defaults,...old,name:old.name||defaults.name,base:{...defaults.base,...(old.base||{})},weapon:{...defaults.weapon,...(old.weapon||{})}};
  }
+ migrateWanWeaponBase(state.characters.wan);
  if(isLegacyWanDefault(saved.characters?.wan))state.characters.wan=DEFAULT_CHARACTER_DATA("wan");
  if(isLegacyDanDefault(saved.characters?.dan))state.characters.dan=DEFAULT_CHARACTER_DATA("dan");
  state.assignments={};
@@ -209,15 +211,14 @@ function validateBackup(value){
  if(data.history!==undefined&&!Array.isArray(data.history))throw new Error("歷史紀錄格式不正確。");
  return data;
 }
-async function importBackup(file){const parsed=JSON.parse(await file.text()),data=validateBackup(parsed);if(!confirm("匯入將完整取代目前這個瀏覽器中的庫存、角色配裝、最佳化設定與歷史紀錄。建議先匯出目前備份。確定繼續？"))return;state.discs=data.discs;state.characters={};state.assignments={};state.optimizer={};for(const id of Object.keys(data.characters)){const defaults=DEFAULT_CHARACTER_DATA(id),saved=data.characters[id];state.characters[id]={...defaults,...saved,base:{...defaults.base,...saved.base},weapon:{...defaults.weapon,...saved.weapon}};state.assignments[id]={...(data.assignments[id]||{})};state.optimizer[id]={...DEFAULT_OPTIMIZER_CONFIG(id),...(data.optimizer[id]||{})};}if(isLegacyWanDefault(data.characters?.wan))state.characters.wan=DEFAULT_CHARACTER_DATA("wan");if(isLegacyDanDefault(data.characters?.dan))state.characters.dan=DEFAULT_CHARACTER_DATA("dan");state.weightProfiles=Array.isArray(data.weightProfiles)?data.weightProfiles:[];state.history=Array.isArray(data.history)?data.history.slice(0,20):[];state.character=state.characters[state.character]?state.character:"wan";state.optimizerCharacter=state.characters[state.optimizerCharacter]?state.optimizerCharacter:(Object.keys(state.characters).find(id=>id!=="wan")||"wan");state.optimizerResults=null;await persist();renderAll();alert("備份匯入完成。")}
+async function importBackup(file){const parsed=JSON.parse(await file.text()),data=validateBackup(parsed);if(!confirm("匯入將完整取代目前這個瀏覽器中的庫存、角色配裝、最佳化設定與歷史紀錄。建議先匯出目前備份。確定繼續？"))return;state.discs=data.discs;state.characters={};state.assignments={};state.optimizer={};for(const id of Object.keys(data.characters)){const defaults=DEFAULT_CHARACTER_DATA(id),saved=data.characters[id];state.characters[id]={...defaults,...saved,base:{...defaults.base,...saved.base},weapon:{...defaults.weapon,...saved.weapon}};state.assignments[id]={...(data.assignments[id]||{})};state.optimizer[id]={...DEFAULT_OPTIMIZER_CONFIG(id),...(data.optimizer[id]||{})};}migrateWanWeaponBase(state.characters.wan);if(isLegacyWanDefault(data.characters?.wan))state.characters.wan=DEFAULT_CHARACTER_DATA("wan");if(isLegacyDanDefault(data.characters?.dan))state.characters.dan=DEFAULT_CHARACTER_DATA("dan");state.weightProfiles=Array.isArray(data.weightProfiles)?data.weightProfiles:[];state.history=Array.isArray(data.history)?data.history.slice(0,20):[];state.character=state.characters[state.character]?state.character:"wan";state.optimizerCharacter=state.characters[state.optimizerCharacter]?state.optimizerCharacter:(Object.keys(state.characters).find(id=>id!=="wan")||"wan");state.optimizerResults=null;await persist();renderAll();alert("備份匯入完成。")}
 $("#export-backup").addEventListener("click",downloadBackup);
 $("#import-backup").addEventListener("click",()=>$("#backup-file").click());
 $("#backup-file").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{await importBackup(file)}catch(error){alert("匯入失敗："+(error.message||"檔案無法讀取"))}e.target.value=""});
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function fixedMain(slot){return slot<=3?MAIN[slot][0][0]:"hp_pct"}
 function mainLabel(slot,mainId){const x=(MAIN[slot]||[]).find(v=>v[0]===(mainId||fixedMain(slot)));const percent=["hp_pct","atk_pct","def_pct","cr","cd","pen_ratio","dmg_phys","dmg_fire","dmg_ice","dmg_elec","dmg_ether","dmg_wind","am","er","impact"].includes(x?.[0]);return x?x[1]+" +"+x[2]+(percent?"%":""):""}
-function setBonusLabel(id){return ({def_pct:"防禦力",cr_pct:"暴擊率",hp_pct:"生命值",atk_pct:"攻擊力",cd_pct:"暴擊傷害"})[id]||id;}
-function formatSetBonuses(bonuses,separator="、"){return Object.entries(bonuses||{}).filter(([,v])=>v).map(([k,v])=>setBonusLabel(k)+" +"+v+"%").join(separator)}
+function formatSetBonuses(bonuses,separator="、"){return window.ZZZOptimizer.formatSetBonuses(bonuses,separator)}
 function statValueText(stat,rolls){const value=stat.value*rolls;const formatted=Number.isInteger(value)?String(value):String(Number(value.toFixed(2)));return formatted+(stat.id.endsWith("_pct")||["cr","cd"].includes(stat.id)?"%":"")}
 function subStatSummaryText(sub){const stat=STATS.find(x=>x.id===sub.id);if(!stat)return "";const rolls=1+Number(sub.count||0);return stat.name+" +"+Number(sub.count||0)+"（"+statValueText(stat,rolls)+"）"}
 function subStatSummary(sub){return esc(subStatSummaryText(sub))}

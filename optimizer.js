@@ -17,15 +17,15 @@
     "震星迪斯科": { impact_pct: 6 },
     "河豚電音": { pen_ratio: 8 },
     "啄木鳥電音": { cr_pct: 8 },
-    "原始龐克": {},
+    "原始龐克": { shield_pct: 15 },
     "混沌爵士": { ap_flat: 30 },
     "靜聽嘉音": { atk_pct: 10 },
     "折枝劍歌": { cd_pct: 16 },
-    "如影相隨": {},
+    "如影相隨": { dmg_aftershock_dash: 15 },
     "法厄同之歌": { am_pct: 8 },
     "雲巋如我": { hp_pct: 10 },
-    "山大王": {},
-    "拂曉生花": {},
+    "山大王": { daze_pct: 6 },
+    "拂曉生花": { dmg_basic: 15 },
     "月光騎士頌": { er_pct: 20 },
     "滄浪行歌": { dmg_phys: 10 },
     "流光詠嘆": { dmg_ether: 10 },
@@ -57,12 +57,10 @@
   const STAT_ALIASES = Object.freeze({cr:"cr_pct",cd:"cd_pct",ap:"ap_flat",pen:"pen_flat"});
   const canonicalStatId = id => STAT_ALIASES[id] || id;
   const roundHalfUp = value => Math.floor(value + 0.5);
-  // Match the in-game integer panel: only round up when the tenths digit is non-zero.
-  const roundPanelStat = value => {
-    const integer = Math.floor(value);
-    const tenthsDigit = Math.floor((value - integer) * 10 + 1e-8);
-    return tenthsDigit === 0 ? integer : Math.ceil(value - 1e-9);
-  };
+  // Final panel rounding follows the requested per-stat rules.
+  const ceilPanelStat = value => Math.ceil(value - 1e-9);
+  const floorPanelStat = value => Math.floor(value + 1e-9);
+  const roundPanelStat = value => floorPanelStat(value);
 
   function validateBuild(discs) {
     if (!Array.isArray(discs) || discs.length !== 6) return { ok: false, reason: "必須剛好有六件驅動盤" };
@@ -97,6 +95,21 @@
     return result;
   }
 
+  const SET_BONUS_LABELS = Object.freeze({
+    hp_pct:"生命值", atk_pct:"攻擊力", def_pct:"防禦力", cr_pct:"暴擊率", cd_pct:"暴擊傷害",
+    ap_flat:"異常精通", dmg_phys:"物理傷害", dmg_ice:"冰屬性傷害", dmg_elec:"電屬性傷害",
+    dmg_ether:"以太傷害", dmg_fire:"火屬性傷害", dmg_wind:"風屬性傷害", er_pct:"能量自動回復",
+    impact_pct:"衝擊力", pen_ratio:"穿透率", am_pct:"異常掌控", shield_pct:"護盾量",
+    dmg_aftershock_dash:"追加攻擊／衝刺攻擊傷害", daze_pct:"攻擊造成的失衡值", dmg_basic:"普通攻擊傷害"
+  });
+  function formatSetBonuses(bonuses, separator="、") {
+    return Object.entries(bonuses || {}).filter(([, value]) => Number(value) !== 0).map(([key, value]) => {
+      const label = SET_BONUS_LABELS[key] || key;
+      const unit = key === "ap_flat" ? "點" : "%";
+      return label + " +" + value + unit;
+    }).join(separator);
+  }
+
   function getDiscTotals(discs) {
     const t = { hp_flat:0, atk_flat:0, def_flat:0, hp_pct:0, atk_pct:0, def_pct:0, cr_pct:0, cd_pct:0, ap_flat:0, pen_ratio:0, dmg_phys:0, dmg_fire:0, dmg_ice:0, dmg_elec:0, dmg_ether:0, dmg_wind:0, am_pct:0, er_pct:0, impact_pct:0 };
     for (const d of discs) {
@@ -117,14 +130,13 @@
     const d = getDiscTotals(discs);
     const s = getSetBonuses(discs);
     const pct = key => (Number(weapon[key]||0) + d[key] + s[key]) / 100;
-    const ceilPanelStat = roundPanelStat;
     const panelBase={...base};
     const weaponBaseStat=weapon.baseStat;
     if(["hp","atk","def","ap"].includes(weaponBaseStat))panelBase[weaponBaseStat]=Number(panelBase[weaponBaseStat]||0)+Number(weapon.baseValue||0);
     const panel = {
       hp: ceilPanelStat(Number(panelBase.hp) * (1 + pct("hp_pct")) + d.hp_flat),
-      atk: ceilPanelStat(Number(panelBase.atk) * (1 + pct("atk_pct")) + d.atk_flat),
-      def: ceilPanelStat(Number(panelBase.def) * (1 + pct("def_pct")) + d.def_flat),
+      atk: floorPanelStat(Number(panelBase.atk) * (1 + pct("atk_pct")) + d.atk_flat),
+      def: floorPanelStat(Number(panelBase.def) * (1 + pct("def_pct")) + d.def_flat),
       ap: roundHalfUp(Number(panelBase.ap) + Number(weapon.ap_flat||0) + d.ap_flat + s.ap_flat),
       cr: Number(base.cr) + Number(weapon.cr_pct||0) + d.cr_pct + s.cr_pct,
       cd: Number(base.cd) + Number(weapon.cd_pct||0) + d.cd_pct + s.cd_pct
@@ -340,8 +352,8 @@
   }
 
   root.ZZZOptimizer = Object.freeze({
-    SET_EFFECTS, MAIN_STATS, SUBSTAT_VALUES, STAT_ALIASES, canonicalStatId, validateBuild, countSets, getSetBonuses,
+    SET_EFFECTS, MAIN_STATS, SUBSTAT_VALUES, STAT_ALIASES, canonicalStatId, validateBuild, countSets, getSetBonuses, formatSetBonuses,
     getDiscTotals, calculatePanel, buildSetPairs, scoreBuild, compareScoredBuilds, passesConstraints, optimize, optimizeAsync,
-    roundHalfUp, roundPanelStat
+    roundHalfUp, roundPanelStat, ceilPanelStat, floorPanelStat
   });
 })(window);
