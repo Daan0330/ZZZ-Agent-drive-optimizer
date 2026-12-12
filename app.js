@@ -18,7 +18,7 @@ const DEFAULT_CHARACTER_DATA=character=>{
 };
 const isLegacyDanDefault=data=>!!data&&data.base?.hp==="5736"&&data.base?.atk==="1369"&&data.base?.def==="887"&&data.base?.ap==="77"&&data.base?.cr==="33.8"&&data.base?.cd==="50"&&data.weapon?.atk_pct==="36"&&["hp_pct","def_pct","ap_flat","cr_pct","cd_pct"].every(k=>data.weapon?.[k]==="");
 const isLegacyWanDefault=data=>!!data&&data.base?.hp==="5736"&&data.base?.atk==="626"&&data.base?.def==="887"&&data.base?.ap==="77"&&data.base?.cr==="33.8"&&data.base?.cd==="50"&&data.weapon?.def_pct==="48";
-const migrateWanWeaponBase=data=>{if(data?.base?.def==="441"&&data?.weapon?.baseStat==="def"&&data?.weapon?.baseValue==="441"&&data?.weapon?.def_pct==="48")data.weapon.baseValue="446";return data;};
+const migrateWanWeaponBase=data=>{if(Number(data?.base?.def)===441&&data?.weapon?.baseStat==="def"&&Number(data?.weapon?.baseValue)===441&&Number(data?.weapon?.def_pct)===48)data.weapon.baseValue="446";return data;};
 const DEFAULT_OPTIMIZER_CONFIG=character=>({
  fourPieceSets:character==="wan"?["星之碑"]:[],
  twoPieceSets:character==="wan"?["炎獄重金屬","啄木鳥電音","棘刺玫瑰"]:[],
