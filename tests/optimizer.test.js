@@ -40,9 +40,10 @@ assert.deepEqual(O.SET_EFFECTS["拂曉生花"],{dmg_basic:15},"Dawn's Bloom 2pc 
 assert.equal(O.formatSetBonuses({def_pct:16,cr_pct:8,er_pct:20,pen_ratio:8,am_pct:8,shield_pct:15,dmg_basic:15}),"防禦力 +16%、暴擊率 +8%、能量自動回復 +20%、穿透率 +8%、異常掌控 +8%、護盾量 +15%、普通攻擊傷害 +15%","all displayed percentage effects should use readable labels and percent units");
 assert.equal(O.roundHalfUp(2733.49),2733);
 assert.equal(O.roundHalfUp(2733.50),2734);
-assert.equal(O.roundPanelStat(2703.08),2703,"a zero tenths digit should keep the integer panel value");
-assert.equal(O.roundPanelStat(2703.18),2704,"a non-zero tenths digit should round the panel value up");
-assert.equal(O.roundPanelStat(2703.00),2703,"an integer panel value should remain unchanged");
+assert.equal(O.ceilPanelStat(2703.01),2704,"HP must always round fractional values up");
+assert.equal(O.ceilPanelStat(2703.00),2703,"integer HP must remain unchanged");
+assert.equal(O.floorPanelStat(2703.99),2703,"ATK and DEF must always discard fractional values");
+assert.equal(O.floorPanelStat(2703.00),2703,"integer ATK and DEF must remain unchanged");
 const mainStatProbe=O.getDiscTotals([
   {slot:4,main:"ap",subs:[]},
   {slot:5,main:"pen_ratio",subs:[]},
@@ -77,7 +78,9 @@ const panelResult = O.calculatePanel("dan",
   panelBuild
 );
 assert.equal(panelResult.ok,true);
-assert.equal(panelResult.panel.def,2733,"DEF example should display 2733.08 as 2733 to match the game");
+assert.equal(panelResult.panel.def,2733,"DEF must always round down");
+assert.equal(panelResult.panel.atk,Math.floor(1000*(1+(O.getDiscTotals(build).atk_pct+O.getSetBonuses(build).atk_pct)/100)+O.getDiscTotals(build).atk_flat),"ATK must always round down");
+assert.equal(panelResult.panel.hp,Math.ceil(10000*(1+(O.getDiscTotals(build).hp_pct+O.getSetBonuses(build).hp_pct)/100)+O.getDiscTotals(build).hp_flat),"HP must always round up");
 assert.equal(panelResult.discTotals.def_pct,120,"48% slot 6 main plus 72% DEF substats");
 assert.equal(panelResult.discTotals.def_flat,214,"slot 3 main DEF 184 plus two flat DEF substats 30");
 
