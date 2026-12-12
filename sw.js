@@ -1,4 +1,4 @@
-const CACHE = "zzz-drive-optimizer-v2";
+const CACHE = "zzz-drive-optimizer-v3";
 const FILES = ["./", "./index.html", "./styles.css", "./optimizer.js", "./app.js", "./manifest.webmanifest"];
 
 self.addEventListener("install", event => {
