@@ -22,6 +22,9 @@ assert.equal(O.validateBuild(build).ok,true);
 assert.equal(O.getSetBonuses(build).def_pct,32,"two 2pc DEF effects should stack");
 assert.equal(O.roundHalfUp(2733.49),2733);
 assert.equal(O.roundHalfUp(2733.50),2734);
+assert.equal(O.roundPanelStat(2703.08),2703,"a zero tenths digit should keep the integer panel value");
+assert.equal(O.roundPanelStat(2703.18),2704,"a non-zero tenths digit should round the panel value up");
+assert.equal(O.roundPanelStat(2703.00),2703,"an integer panel value should remain unchanged");
 const mainStatProbe=O.getDiscTotals([
   {slot:4,main:"ap",subs:[]},
   {slot:5,main:"pen_ratio",subs:[]},
@@ -56,7 +59,7 @@ const panelResult = O.calculatePanel("dan",
   panelBuild
 );
 assert.equal(panelResult.ok,true);
-assert.equal(panelResult.panel.def,2734,"DEF example should ceil 2733.08 to 2734");
+assert.equal(panelResult.panel.def,2733,"DEF example should display 2733.08 as 2733 to match the game");
 assert.equal(panelResult.discTotals.def_pct,120,"48% slot 6 main plus 72% DEF substats");
 assert.equal(panelResult.discTotals.def_flat,214,"slot 3 main DEF 184 plus two flat DEF substats 30");
 
