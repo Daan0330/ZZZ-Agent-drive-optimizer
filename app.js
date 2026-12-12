@@ -47,6 +47,7 @@ const SCANNER_SUB_IDS={"暴击率":"cr","暴击伤害":"cd","异常精通":"ap",
 const SCANNER_PERCENT_MAIN=new Set(["hp_pct","atk_pct","def_pct","cr","cd","pen_ratio","dmg_phys","dmg_fire","dmg_ice","dmg_elec","dmg_ether","dmg_wind","am","er","impact"]);
 const SCANNER_PERCENT_SUB=new Set(["hp_pct","atk_pct","def_pct","cr","cd"]);
 const SCANNER_SUB_NAMES={hp_flat:"生命值",hp_pct:"生命值",atk_flat:"攻击力",atk_pct:"攻击力",def_flat:"防御力",def_pct:"防御力",cr:"暴击率",cd:"暴击伤害",ap:"异常精通",pen:"穿透值"};
+const SCANNER_MAIN_NAMES={hp_flat:"生命值",hp_pct:"生命值",atk_flat:"攻击力",atk_pct:"攻击力",def_flat:"防御力",def_pct:"防御力",cr:"暴击率",cd:"暴击伤害",ap:"异常精通",pen_ratio:"穿透率",dmg_phys:"物理伤害加成",dmg_fire:"火属性伤害加成",dmg_ice:"冰属性伤害加成",dmg_elec:"电属性伤害加成",dmg_ether:"以太伤害加成",dmg_wind:"风属性伤害加成",am:"异常掌控",er:"能量自动回复",impact:"冲击力"};
 function parseScannerValue(raw){
  if(typeof raw==="number"&&Number.isFinite(raw))return {value:raw,percent:false};
  if(typeof raw==="string"){
@@ -104,13 +105,14 @@ function scannerExportValue(value,isPercent){
 function convertAppDiscToScanner(disc,index){
  const set=APP_SET_TO_SCANNER[disc.set],main=(MAIN[disc.slot]||[]).find(x=>x[0]===disc.main);
  if(!set||!main)throw new Error("有驅動盤的套裝或主屬性無法轉換成 Scanner 格式："+disc.id);
- const mainPercent=SCANNER_PERCENT_MAIN.has(disc.main);
+ const mainPercent=SCANNER_PERCENT_MAIN.has(disc.main),mainName=SCANNER_MAIN_NAMES[disc.main];
+ if(!mainName)throw new Error("主屬性名稱無法轉換："+disc.main);
  const subs=disc.subs.map(sub=>{
   const stat=STATS.find(x=>x.id===sub.id),name=SCANNER_SUB_NAMES[sub.id];
   if(!stat||!name)throw new Error("有不支援的副屬性："+sub.id);
   return {[name]:scannerExportValue(stat.value*(1+Number(sub.count||0)),SCANNER_PERCENT_SUB.has(sub.id))};
  });
- return {"序号":index+1,"名称":set,"槽位":Number(disc.slot),"品质":"S","等级":15,"最大等级":15,"主属性":{[main[1]]:scannerExportValue(main[2],mainPercent)},"副属性":subs};
+ return {"序号":index+1,"名称":set,"槽位":Number(disc.slot),"品质":"S","等级":15,"最大等级":15,"主属性":{[mainName]:scannerExportValue(main[2],mainPercent)},"副属性":subs};
 }
 function downloadScannerExport(){
  try{
