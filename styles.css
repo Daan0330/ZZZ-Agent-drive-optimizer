@@ -130,3 +130,5 @@
 .loadout-disc-actions{display:flex;gap:8px;margin-top:9px}
 .loadout-disc-actions button{flex:1;min-width:0;padding:8px 10px;font-size:12px}
 .slot-card{min-width:0}
+
+.character-switch{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}.add-character{border-style:dashed;color:var(--accent)}.optimizer-mode-switch{margin-bottom:12px}.history-row .delete{flex:none}.weapon-bonus-row{margin-top:8px}
