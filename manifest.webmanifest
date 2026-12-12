@@ -1,16 +1,16 @@
 {
   "id": "./",
-  "name": "ZZZ Agent Drive Optimizer",
-  "short_name": "驅動盤管理",
+  "name": "ZZZ 驅動盤最佳化器",
+  "short_name": "ZZZ 驅動盤",
   "description": "絕區零驅動盤管理與配裝最佳化工具",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone"],
   "orientation": "any",
   "background_color": "#101116",
   "theme_color": "#171923",
+  "prefer_related_applications": false,
   "icons": [
     {
       "src": "./icons/icon-192.svg",
