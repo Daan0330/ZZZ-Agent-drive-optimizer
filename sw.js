@@ -1,5 +1,8 @@
 const CACHE = "zzz-drive-optimizer-v4";
-const FILES = ["./", "./index.html", "./styles.css", "./optimizer.js", "./app.js", "./manifest.webmanifest", "./icons/icon-192.svg", "./icons/icon-512.svg"];
+const FILES = [
+  "./", "./index.html", "./styles.css", "./optimizer.js", "./app.js",
+  "./manifest.webmanifest", "./icons/icon-192.svg", "./icons/icon-512.svg"
+];
 
 self.addEventListener("install", event => {
   event.waitUntil(
