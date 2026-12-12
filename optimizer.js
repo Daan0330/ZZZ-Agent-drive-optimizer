@@ -17,15 +17,15 @@
     "震星迪斯科": { impact_pct: 6 },
     "河豚電音": { pen_ratio: 8 },
     "啄木鳥電音": { cr_pct: 8 },
-    "原始龐克": {},
+    "原始龐克": { shield_pct: 15 },
     "混沌爵士": { ap_flat: 30 },
     "靜聽嘉音": { atk_pct: 10 },
     "折枝劍歌": { cd_pct: 16 },
-    "如影相隨": {},
+    "如影相隨": { dmg_aftershock_dash: 15 },
     "法厄同之歌": { am_pct: 8 },
     "雲巋如我": { hp_pct: 10 },
-    "山大王": {},
-    "拂曉生花": {},
+    "山大王": { daze_pct: 6 },
+    "拂曉生花": { dmg_basic: 15 },
     "月光騎士頌": { er_pct: 20 },
     "滄浪行歌": { dmg_phys: 10 },
     "流光詠嘆": { dmg_ether: 10 },
@@ -95,6 +95,21 @@
       }
     }
     return result;
+  }
+
+  const SET_BONUS_LABELS = Object.freeze({
+    hp_pct:"生命值", atk_pct:"攻擊力", def_pct:"防禦力", cr_pct:"暴擊率", cd_pct:"暴擊傷害",
+    ap_flat:"異常精通", dmg_phys:"物理傷害", dmg_ice:"冰屬性傷害", dmg_elec:"電屬性傷害",
+    dmg_ether:"以太傷害", dmg_fire:"火屬性傷害", dmg_wind:"風屬性傷害", er_pct:"能量自動回復",
+    impact_pct:"衝擊力", pen_ratio:"穿透率", am_pct:"異常掌控", shield_pct:"護盾量",
+    dmg_aftershock_dash:"追加攻擊／衝刺攻擊傷害", daze_pct:"攻擊造成的失衡值", dmg_basic:"普通攻擊傷害"
+  });
+  function formatSetBonuses(bonuses, separator="、") {
+    return Object.entries(bonuses || {}).filter(([, value]) => Number(value) !== 0).map(([key, value]) => {
+      const label = SET_BONUS_LABELS[key] || key;
+      const unit = key === "ap_flat" ? "點" : "%";
+      return label + " +" + value + unit;
+    }).join(separator);
   }
 
   function getDiscTotals(discs) {
@@ -340,7 +355,7 @@
   }
 
   root.ZZZOptimizer = Object.freeze({
-    SET_EFFECTS, MAIN_STATS, SUBSTAT_VALUES, STAT_ALIASES, canonicalStatId, validateBuild, countSets, getSetBonuses,
+    SET_EFFECTS, MAIN_STATS, SUBSTAT_VALUES, STAT_ALIASES, canonicalStatId, validateBuild, countSets, getSetBonuses, formatSetBonuses,
     getDiscTotals, calculatePanel, buildSetPairs, scoreBuild, compareScoredBuilds, passesConstraints, optimize, optimizeAsync,
     roundHalfUp, roundPanelStat
   });
