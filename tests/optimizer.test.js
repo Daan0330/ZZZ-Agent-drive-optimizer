@@ -63,6 +63,21 @@ assert.equal(panelResult.panel.def,2733,"DEF example should display 2733.08 as 2
 assert.equal(panelResult.discTotals.def_pct,120,"48% slot 6 main plus 72% DEF substats");
 assert.equal(panelResult.discTotals.def_flat,214,"slot 3 main DEF 184 plus two flat DEF substats 30");
 
+const weaponBaseResult=O.calculatePanel("dan",
+  {hp:7482,atk:823,def:600,ap:170,cr:5,cd:50},
+  {baseStat:"def",baseValue:100,def_pct:0,ap_flat:0,cr_pct:0,cd_pct:0},
+  build
+);
+assert.equal(weaponBaseResult.ok,true);
+assert.equal(weaponBaseResult.panel.def,1108,"weapon base DEF should be added to character base DEF before percent bonuses");
+const weaponAttackBaseResult=O.calculatePanel("dan",
+  {hp:7482,atk:823,def:600,ap:170,cr:5,cd:50},
+  {baseStat:"atk",baseValue:743,atk_pct:36},
+  build
+);
+assert.equal(weaponAttackBaseResult.panel.atk,Math.ceil((823+743)*(1+0.36+0.1)+316),"weapon base ATK should combine with character base ATK and percent bonuses");
+
+
 
 const searchResult=O.optimize({
   discs:build.map((d,i)=>({...d,id:"piece-"+i})),
