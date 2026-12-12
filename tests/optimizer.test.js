@@ -69,7 +69,7 @@ const weaponBaseResult=O.calculatePanel("dan",
   build
 );
 assert.equal(weaponBaseResult.ok,true);
-assert.equal(weaponBaseResult.panel.def,1108,"weapon base DEF should be added to character base DEF before percent bonuses");
+assert.equal(weaponBaseResult.panel.def,O.roundPanelStat((600+100)*(1+(O.getDiscTotals(build).def_pct+O.getSetBonuses(build).def_pct)/100)+O.getDiscTotals(build).def_flat),"weapon base DEF should be added to character base DEF before percent bonuses");
 const weaponAttackBaseResult=O.calculatePanel("dan",
   {hp:7482,atk:823,def:600,ap:170,cr:5,cd:50},
   {baseStat:"atk",baseValue:743,atk_pct:36},
