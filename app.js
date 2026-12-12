@@ -471,9 +471,7 @@ $("#optimizer-panel").addEventListener("click",async e=>{
  if(e.target.id==="clear-history"){if(!confirm("確定清除所有歷史搜尋紀錄？此操作不會影響角色、配裝或驅動盤庫存。"))return;state.history=[];state.optimizerResults=null;await persist();renderOptimizer();return;}
  const deleteHistory=e.target.closest("[data-delete-history]");
  if(deleteHistory){if(!confirm("確定刪除這筆歷史搜尋紀錄？"))return;state.history=state.history.filter(h=>h.id!==deleteHistory.dataset.deleteHistory);await persist();renderOptimizer();return;}
- if(e.target.id==="clear-history"){if(!confirm("確定清除所有歷史搜尋紀錄？此操作不會影響角色、配裝或驅動盤庫存。"))return;state.history=[];state.optimizerResults=null;await persist();renderOptimizer();return;}
- const deleteHistory=e.target.closest("[data-delete-history]");
- if(deleteHistory){if(!confirm("確定刪除這筆歷史搜尋紀錄？"))return;state.history=state.history.filter(h=>h.id!==deleteHistory.dataset.deleteHistory);await persist();renderOptimizer();return;}
+
  if(e.target.id==="compare-history"){
   const ids=[...document.querySelectorAll("[data-compare-history]:checked")].map(x=>x.dataset.compareHistory);
   if(ids.length!==2){alert("請剛好勾選兩筆歷史紀錄。");return;}
