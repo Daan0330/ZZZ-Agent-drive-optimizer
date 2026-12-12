@@ -52,7 +52,7 @@ function applySavedData(saved){
   const old=saved.optimizer?.[id]||{};
   state.optimizer[id]={...DEFAULT_OPTIMIZER_CONFIG(id),...old};
   const constraints=state.optimizer[id].constraints||{};
-  state.optimizer[id].constraints=Object.fromEntries(PANEL_STATS.map(([key])=>[key,{enabled:!!constraints[key]?.enabled,min:constraints[key]?.min??"",max:constraints[key]?.max??""]]));
+  state.optimizer[id].constraints=Object.fromEntries(PANEL_STATS.map(([key])=>[key,{enabled:!!constraints[key]?.enabled,min:constraints[key]?.min??"",max:constraints[key]?.max??""}]));
  }
  state.history=Array.isArray(saved.history)?saved.history:[];
  if(!state.characters[state.character])state.character="wan";
