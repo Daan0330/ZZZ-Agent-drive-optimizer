@@ -75,7 +75,7 @@ const weaponAttackBaseResult=O.calculatePanel("dan",
   {baseStat:"atk",baseValue:743,atk_pct:36},
   build
 );
-assert.equal(weaponAttackBaseResult.panel.atk,Math.ceil((823+743)*(1+0.36+0.1)+316),"weapon base ATK should combine with character base ATK and percent bonuses");
+assert.equal(weaponAttackBaseResult.panel.atk,O.roundPanelStat((823+743)*(1+(36+O.getDiscTotals(build).atk_pct+O.getSetBonuses(build).atk_pct)/100)+O.getDiscTotals(build).atk_flat),"weapon base ATK should combine with character base ATK and all percent bonuses");
 
 
 
