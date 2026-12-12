@@ -123,3 +123,10 @@
 .weight-profile-toolbar button:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:560px){.weight-profile-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) repeat(2,max-content)}.weight-profile-toolbar select{grid-column:span 2}}
 @media(max-width:390px){.weight-profile-toolbar{grid-template-columns:1fr 1fr}.weight-profile-toolbar select{grid-column:span 2}.weight-profile-toolbar input{grid-column:span 2}}
+
+
+/* Character loadout: equipped discs use the same readable inventory-card layout */
+.loadout-disc-card{margin:6px 0 0;min-width:0}
+.loadout-disc-actions{display:flex;gap:8px;margin-top:9px}
+.loadout-disc-actions button{flex:1;min-width:0;padding:8px 10px;font-size:12px}
+.slot-card{min-width:0}
