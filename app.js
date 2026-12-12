@@ -21,7 +21,7 @@ const isLegacyWanDefault=data=>!!data&&data.base?.hp==="5736"&&data.base?.atk===
 const migrateWanWeaponBase=data=>{if(Number(data?.base?.def)===441&&data?.weapon?.baseStat==="def"&&Number(data?.weapon?.baseValue)===441&&Number(data?.weapon?.def_pct)===48)data.weapon.baseValue="446";return data;};
 const DEFAULT_OPTIMIZER_CONFIG=character=>({
  fourPieceSets:character==="wan"?["星之碑"]:[],
- twoPieceSets:character==="wan"?["炎獄重金屬","啄木鳥電音","棘刺玫瑰"]:[],
+ twoPieceSets:character==="wan"?["棘刺玫瑰","啄木鳥電音"]:[],
  weights:{hp_flat:1,atk_flat:1,def_flat:1,hp_pct:1,atk_pct:1,def_pct:1,cr:1,cd:1,ap:1,pen:1},
  enabledStats:[],
  weightProfileId:"",weightProfileName:"",
@@ -29,6 +29,7 @@ const DEFAULT_OPTIMIZER_CONFIG=character=>({
  mainStatFilters:{4:"",5:"",6:""},
  includeOtherCharacters:false
 });
+function migrateWanTwoPieceDefaults(config){const previous=["炎獄重金屬","啄木鳥電音","棘刺玫瑰"];const current=config?.twoPieceSets;if(Array.isArray(current)&&current.length===previous.length&&previous.every(set=>current.includes(set)))config.twoPieceSets=["棘刺玫瑰","啄木鳥電音"];}
 let optimizerCancelRequested=false;
 const state={discs:[],assignments:{wan:{},dan:{}},characters:{wan:DEFAULT_CHARACTER_DATA("wan"),dan:DEFAULT_CHARACTER_DATA("dan")},baseEditing:false,characterConfigOpen:false,characterConfigDraft:null,discPicker:{slot:null,set:"all",main:"all",subs:[],expanded:null},optimizer:{wan:DEFAULT_OPTIMIZER_CONFIG("wan"),dan:DEFAULT_OPTIMIZER_CONFIG("dan")},optimizerMode:"wan",optimizerCharacter:"dan",weightProfiles:[],history:[],optimizerResults:null,editing:null,character:"wan"};
 const characterName=id=>state.characters[id]?.name||id;
@@ -53,6 +54,7 @@ function applySavedData(saved){
  for(const id of Object.keys(state.characters)){
   const old=saved.optimizer?.[id]||{};
   state.optimizer[id]={...DEFAULT_OPTIMIZER_CONFIG(id),...old};
+  if(id==="wan")migrateWanTwoPieceDefaults(state.optimizer[id]);
   const constraints=state.optimizer[id].constraints||{};
   state.optimizer[id].constraints=Object.fromEntries(PANEL_STATS.map(([key])=>[key,{enabled:!!constraints[key]?.enabled,min:constraints[key]?.min??"",max:constraints[key]?.max??""}]));
  }
@@ -211,7 +213,7 @@ function validateBackup(value){
  if(data.history!==undefined&&!Array.isArray(data.history))throw new Error("歷史紀錄格式不正確。");
  return data;
 }
-async function importBackup(file){const parsed=JSON.parse(await file.text()),data=validateBackup(parsed);if(!confirm("匯入將完整取代目前這個瀏覽器中的庫存、角色配裝、最佳化設定與歷史紀錄。建議先匯出目前備份。確定繼續？"))return;state.discs=data.discs;state.characters={};state.assignments={};state.optimizer={};for(const id of Object.keys(data.characters)){const defaults=DEFAULT_CHARACTER_DATA(id),saved=data.characters[id];state.characters[id]={...defaults,...saved,base:{...defaults.base,...saved.base},weapon:{...defaults.weapon,...saved.weapon}};state.assignments[id]={...(data.assignments[id]||{})};state.optimizer[id]={...DEFAULT_OPTIMIZER_CONFIG(id),...(data.optimizer[id]||{})};}migrateWanWeaponBase(state.characters.wan);if(isLegacyWanDefault(data.characters?.wan))state.characters.wan=DEFAULT_CHARACTER_DATA("wan");if(isLegacyDanDefault(data.characters?.dan))state.characters.dan=DEFAULT_CHARACTER_DATA("dan");state.weightProfiles=Array.isArray(data.weightProfiles)?data.weightProfiles:[];state.history=Array.isArray(data.history)?data.history.slice(0,20):[];state.character=state.characters[state.character]?state.character:"wan";state.optimizerCharacter=state.characters[state.optimizerCharacter]?state.optimizerCharacter:(Object.keys(state.characters).find(id=>id!=="wan")||"wan");state.optimizerResults=null;await persist();renderAll();alert("備份匯入完成。")}
+async function importBackup(file){const parsed=JSON.parse(await file.text()),data=validateBackup(parsed);if(!confirm("匯入將完整取代目前這個瀏覽器中的庫存、角色配裝、最佳化設定與歷史紀錄。建議先匯出目前備份。確定繼續？"))return;state.discs=data.discs;state.characters={};state.assignments={};state.optimizer={};for(const id of Object.keys(data.characters)){const defaults=DEFAULT_CHARACTER_DATA(id),saved=data.characters[id];state.characters[id]={...defaults,...saved,base:{...defaults.base,...saved.base},weapon:{...defaults.weapon,...saved.weapon}};state.assignments[id]={...(data.assignments[id]||{})};state.optimizer[id]={...DEFAULT_OPTIMIZER_CONFIG(id),...(data.optimizer[id]||{})};if(id==="wan")migrateWanTwoPieceDefaults(state.optimizer[id]);}migrateWanWeaponBase(state.characters.wan);if(isLegacyWanDefault(data.characters?.wan))state.characters.wan=DEFAULT_CHARACTER_DATA("wan");if(isLegacyDanDefault(data.characters?.dan))state.characters.dan=DEFAULT_CHARACTER_DATA("dan");state.weightProfiles=Array.isArray(data.weightProfiles)?data.weightProfiles:[];state.history=Array.isArray(data.history)?data.history.slice(0,20):[];state.character=state.characters[state.character]?state.character:"wan";state.optimizerCharacter=state.characters[state.optimizerCharacter]?state.optimizerCharacter:(Object.keys(state.characters).find(id=>id!=="wan")||"wan");state.optimizerResults=null;await persist();renderAll();alert("備份匯入完成。")}
 $("#export-backup").addEventListener("click",downloadBackup);
 $("#import-backup").addEventListener("click",()=>$("#backup-file").click());
 $("#backup-file").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{await importBackup(file)}catch(error){alert("匯入失敗："+(error.message||"檔案無法讀取"))}e.target.value=""});
