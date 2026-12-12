@@ -58,6 +58,8 @@ function applySavedData(saved){
  if(!state.characters[state.character])state.character="wan";
  if(!state.characters[state.optimizerCharacter])state.optimizerCharacter=Object.keys(state.characters).find(id=>id!=="wan")||"wan";
 }
+function otherIdsFor(id){return Object.keys(state.characters).filter(key=>key!==id)}
+function openCharacterDialog(){$("#character-dialog").showModal()}
 function loadLocalFallback(){try{const saved=JSON.parse(localStorage.getItem("zzz-drive-data")||"null");applySavedData(saved)}catch(error){console.warn("Local backup could not be loaded",error)}renderAll()}
 async function load(){try{const db=await dbPromise;const tx=db.transaction("data","readonly");const req=tx.objectStore("data").get("app");req.onsuccess=()=>{if(req.result)applySavedData(req.result);else loadLocalFallback();renderAll()};req.onerror=loadLocalFallback}catch(e){loadLocalFallback()}}
 async function persist(){const data={discs:state.discs,assignments:state.assignments,characters:state.characters,optimizer:state.optimizer,weightProfiles:state.weightProfiles,history:state.history};try{const db=await dbPromise;const tx=db.transaction("data","readwrite");tx.objectStore("data").put(data,"app")}catch(e){localStorage.setItem("zzz-drive-data",JSON.stringify(data))}}
@@ -252,7 +254,11 @@ $("#slot-filter").onchange=()=>{refreshMainFilter();renderInventory()};
 $("#main-filter").onchange=renderInventory;
 $("#usage-filter").onchange=renderInventory;
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab,.page").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("#"+b.dataset.page).classList.add("active")});
-document.querySelectorAll(".character").forEach(b=>b.onclick=()=>{state.baseEditing=false;state.characterConfigDraft=null;state.characterConfigOpen=false;state.character=b.dataset.character;document.querySelectorAll(".character").forEach(x=>x.classList.toggle("active",x===b));renderCharacter();if($("#optimizer").classList.contains("active"))renderOptimizer()});
+$("#character-switch").addEventListener("click",e=>{
+ const button=e.target.closest("[data-character]");
+ if(button){state.baseEditing=false;state.characterConfigDraft=null;state.characterConfigOpen=false;state.character=button.dataset.character;renderCharacter();return}
+ if(e.target.closest("#add-character"))openCharacterDialog();
+});
 function renderDiscPicker(){
  const p=state.discPicker;if(!p.slot)return "";
  const slot=Number(p.slot),mainStats=MAIN[slot]||[],selectedMain=slot<=3?({1:"hp_flat",2:"atk_flat",3:"def_flat"}[slot]):(p.main==="all"?"":p.main),subOptions=STATS.filter(st=>!selectedMain||st.id!==selectedMain),assigned=new Set(Object.values(state.assignments).flatMap(a=>Object.values(a)));
@@ -272,31 +278,37 @@ function renderCharacter(){
  const weaponNames={hp_pct:"生命值%",atk_pct:"攻擊力%",def_pct:"防禦力%",ap_flat:"異常精通",cr_pct:"暴擊率%",cd_pct:"暴擊傷害%"};
  const weaponKey=Object.keys(weaponNames).find(k=>cfg.weapon[k]!==""&&cfg.weapon[k]!==null)||"def_pct";
  const weaponValue=cfg.weapon[weaponKey]??"";
+ const weaponBaseNames={atk:"基礎攻擊力",hp:"基礎生命值",def:"基礎防禦力",ap:"異常精通"};
+ const weaponBaseEditor='<div class="weapon-bonus-row"><select id="weapon-base-stat" aria-label="武器基礎屬性">'+Object.entries(weaponBaseNames).map(([key,label])=>'<option value="'+key+'" '+(cfg.weapon.baseStat===key?"selected":"")+'>'+label+'</option>').join("")+'</select><input id="weapon-base-value" type="number" step="any" min="0" value="'+esc(cfg.weapon.baseValue??"")+'" aria-label="武器基礎數值"></div>';
  const fields=Object.entries(names).map(([key,label])=>'<div class="base-stat-row"><span>'+label+'</span>'+(state.baseEditing?'<input type="number" step="any" min="0" data-config="base" data-key="'+key+'" value="'+esc(cfg.base[key]??"")+'" aria-label="'+label+'">':'<strong>'+esc(saved.base[key]??"")+'</strong>')+'</div>').join("");
- const weaponDisplay=weaponNames[weaponKey]+'：'+(weaponValue===""?"未設定":esc(weaponValue)+(weaponKey==="ap_flat"?"":"%"));
- const weaponEditor=state.baseEditing?'<div class="weapon-bonus-row"><select id="weapon-bonus-select" aria-label="武器加成類型">'+Object.entries(weaponNames).map(([key,label])=>'<option value="'+key+'" '+(key===weaponKey?"selected":"")+'>'+label+'</option>').join("")+'</select><input id="weapon-bonus-value" type="number" step="any" min="0" value="'+esc(weaponValue)+'" aria-label="武器加成數值"></div>':'<div class="weapon-bonus-readonly">'+weaponDisplay+'</div>';
+ const weaponDisplay=weaponBaseNames[cfg.weapon.baseStat]+' '+esc(cfg.weapon.baseValue??"")+"；"+weaponNames[weaponKey]+'：'+(weaponValue===""?"未設定":esc(weaponValue)+(weaponKey==="ap_flat"?"":"%"));
+ const weaponEditor=state.baseEditing?weaponBaseEditor+'<div class="weapon-bonus-row"><select id="weapon-bonus-select" aria-label="武器加成類型">'+Object.entries(weaponNames).map(([key,label])=>'<option value="'+key+'" '+(key===weaponKey?"selected":"")+'>'+label+'</option>').join("")+'</select><input id="weapon-bonus-value" type="number" step="any" min="0" value="'+esc(weaponValue)+'" aria-label="武器加成數值"></div>':'<div class="weapon-bonus-readonly">'+weaponDisplay+'</div>';
  const discs=[1,2,3,4,5,6].map(n=>state.discs.find(x=>x.id===assigned[n])).filter(Boolean);
  const baseReady=Object.values(saved.base).every(v=>v!==""&&Number.isFinite(Number(v)));
- const weaponReady=Object.values(saved.weapon).some(v=>v!==""&&Number.isFinite(Number(v)));
+ const weaponReady=!!saved.weapon.baseStat&&saved.weapon.baseValue!==""&&Number.isFinite(Number(saved.weapon.baseValue));
  const ready=discs.length===6&&baseReady&&weaponReady;
  let preview='<p class="muted">請先指派完整六件驅動盤，並確認角色基礎面板與武器加成。</p>';
- if(ready){const result=window.ZZZOptimizer.calculatePanel(state.character,Object.fromEntries(Object.entries(saved.base).map(([k,v])=>[k,Number(v)])),Object.fromEntries(Object.entries(saved.weapon).map(([k,v])=>[k,Number(v||0)])),discs);preview=result.ok?'<div class="stat-results">'+Object.entries({hp:"生命值",atk:"攻擊力",def:"防禦力",cr:"暴擊率",cd:"暴擊傷害",ap:"異常精通"}).map(([k,label])=>'<div><span>'+label+'</span><strong>'+formatPanelStat(k,result.panel[k])+'</strong></div>').join("")+'</div><h4 class="config-subtitle">驅動盤額外屬性（不含角色／武器基礎值）</h4><div class="stat-results">'+Object.entries({pen_ratio:"穿透率",dmg_phys:"物理傷害",dmg_fire:"火傷",dmg_ice:"冰傷",dmg_elec:"電傷",dmg_ether:"以太傷害",dmg_wind:"風傷",am_pct:"異常掌控",er_pct:"能量自動回復",impact_pct:"衝擊力"}).map(([k,label])=>'<div><span>'+label+'</span><strong>+'+result.discExtras[k]+'%</strong></div>').join("")+'</div>':'<p class="validation">'+esc(result.reason)+'</p>'}
- const configContent=state.characterConfigOpen?'<div class="character-config-content"><h4 class="config-subtitle">角色基礎面板</h4><div class="base-stats">'+fields+'</div><h4 class="config-subtitle">武器加成</h4>'+weaponEditor+(state.baseEditing?'<div class="character-config-actions"><button type="button" id="cancel-character-config" class="secondary">取消</button><button type="button" id="save-character-config" class="primary">儲存</button></div>':'<button type="button" id="edit-character-config" class="secondary full-button">修改</button>')+'</div>':'';
+ if(ready){const result=window.ZZZOptimizer.calculatePanel(state.character,Object.fromEntries(Object.entries(saved.base).map(([k,v])=>[k,Number(v)])),numericWeapon(saved.weapon),discs);preview=result.ok?'<div class="stat-results">'+Object.entries({hp:"生命值",atk:"攻擊力",def:"防禦力",cr:"暴擊率",cd:"暴擊傷害",ap:"異常精通"}).map(([k,label])=>'<div><span>'+label+'</span><strong>'+formatPanelStat(k,result.panel[k])+'</strong></div>').join("")+'</div><h4 class="config-subtitle">驅動盤額外屬性（不含角色／武器基礎值）</h4><div class="stat-results">'+Object.entries({pen_ratio:"穿透率",dmg_phys:"物理傷害",dmg_fire:"火傷",dmg_ice:"冰傷",dmg_elec:"電傷",dmg_ether:"以太傷害",dmg_wind:"風傷",am_pct:"異常掌控",er_pct:"能量自動回復",impact_pct:"衝擊力"}).map(([k,label])=>'<div><span>'+label+'</span><strong>+'+result.discExtras[k]+'%</strong></div>').join("")+'</div>':'<p class="validation">'+esc(result.reason)+'</p>'}
+ const configContent=state.characterConfigOpen?'<div class="character-config-content"><h4 class="config-subtitle">角色基礎面板</h4><div class="base-stats">'+fields+'</div><h4 class="config-subtitle">武器面板</h4><p class="muted">武器基礎屬性與額外加成分開設定。</p>'+weaponEditor+(state.baseEditing?'<div class="character-config-actions"><button type="button" id="cancel-character-config" class="secondary">取消</button><button type="button" id="save-character-config" class="primary">儲存</button></div>':'<button type="button" id="edit-character-config" class="secondary full-button">修改</button>')+'</div>':'';
+ $("#character-switch").innerHTML=Object.entries(state.characters).map(([id,ch])=>'<button class="character '+(id===state.character?"active":"")+'" data-character="'+esc(id)+'">'+esc(ch.name)+'</button>').join("")+'<button class="character add-character" id="add-character">＋ 新增角色</button>';
  $("#character-panel").innerHTML=renderDiscPicker()+'<div class="slots">'+[1,2,3,4,5,6].map(n=>{const d=state.discs.find(x=>x.id===assigned[n]);return '<div class="slot-card"><h3>位置 '+n+'</h3>'+(d?'<article class="disc-card loadout-disc-card"><div class="disc-top"><div class="disc-heading"><span class="disc-title">'+esc(d.set)+'</span><span class="disc-meta"> · 位置 '+n+'</span></div><span class="version">#'+d.id.slice(-4)+'</span></div><div class="disc-main">主屬性：'+esc(mainLabel(n,d.main))+'</div><div class="substats">'+d.subs.map(sub=>'<span>'+subStatSummary(sub)+'</span>').join("")+'</div><div class="loadout-disc-actions"><button type="button" data-change-slot="'+n+'">更換</button><button type="button" class="secondary" data-remove-slot="'+n+'">卸下</button></div></article>':'<button data-add-slot="'+n+'">＋ 指派驅動盤</button>')+'</div>'}).join("")+'</div><section class="panel character-config-panel"><button type="button" id="toggle-character-config" class="character-config-toggle" aria-expanded="'+(state.characterConfigOpen?"true":"false")+'"><span>角色面板與武器加成</span><span class="config-chevron">'+(state.characterConfigOpen?"收合　⌃":"展開　⌄")+'</span></button>'+configContent+'</section><section class="panel"><h3>目前配裝面板預覽</h3>'+preview+'</section>';
 }
 $("#character-panel").addEventListener("input",e=>{
  if(!state.baseEditing||!state.characterConfigDraft)return;
  if(e.target.dataset.config){const {config,key}=e.target.dataset;state.characterConfigDraft[config][key]=e.target.value}
  if(e.target.id==="weapon-bonus-value"){const key=$("#weapon-bonus-select").value;state.characterConfigDraft.weapon[key]=e.target.value}
+ if(e.target.id==="weapon-base-value")state.characterConfigDraft.weapon.baseValue=e.target.value;
 });
 $("#character-panel").addEventListener("change",e=>{
  if(!state.baseEditing||!state.characterConfigDraft)return;
  if(e.target.id==="weapon-bonus-select"){
   const key=e.target.value,current=state.characterConfigDraft.weapon[key]??"";
-  state.characterConfigDraft.weapon=Object.fromEntries(Object.keys({hp_pct:1,atk_pct:1,def_pct:1,ap_flat:1,cr_pct:1,cd_pct:1}).map(k=>[k,""]));
-  state.characterConfigDraft.weapon[key]=current;
-  renderCharacter();
+  const baseStat=state.characterConfigDraft.weapon.baseStat,baseValue=state.characterConfigDraft.weapon.baseValue;
+  state.characterConfigDraft.weapon=Object.fromEntries(WEAPON_BONUS_KEYS.map(k=>[k,""]));
+  state.characterConfigDraft.weapon.baseStat=baseStat;state.characterConfigDraft.weapon.baseValue=baseValue;
+  state.characterConfigDraft.weapon[key]=current;renderCharacter();
  }
+ if(e.target.id==="weapon-base-stat"){state.characterConfigDraft.weapon.baseStat=e.target.value;renderCharacter();}
 });
 $("#character-panel").onclick=e=>{
  const expand=e.target.closest("[data-picker-expand]")?.dataset.pickerExpand;
@@ -305,7 +317,8 @@ $("#character-panel").onclick=e=>{
  if(e.target.closest("#toggle-character-config")){state.characterConfigOpen=!state.characterConfigOpen;renderCharacter();return}
  if(e.target.id==="edit-character-config"){state.characterConfigDraft=JSON.parse(JSON.stringify(state.characters[state.character]));state.baseEditing=true;renderCharacter();return}
  if(e.target.id==="cancel-character-config"){state.characterConfigDraft=null;state.baseEditing=false;renderCharacter();return}
- if(e.target.id==="save-character-config"){state.characters[state.character]=state.characterConfigDraft;state.characterConfigDraft=null;state.baseEditing=false;persist();renderCharacter();return}
+ if(e.target.id==="save-character-config"){state.characters[state.character]=state.characterConfigDraft;state.characterConfigDraft=null;state.baseEditing=false;persist();renderAll();return}
+ if(e.target.id==="delete-character"&&confirm("確定刪除角色「"+characterName(state.character)+"」？角色配裝與最佳化設定會刪除，驅動盤庫存及歷史紀錄會保留。")){delete state.characters[state.character];delete state.assignments[state.character];delete state.optimizer[state.character];state.character=Object.keys(state.characters)[0]||"wan";persist();renderAll();return}
  if(e.target.hasAttribute("data-picker-close")){state.discPicker.slot=null;renderCharacter();return}
  const add=e.target.dataset.addSlot,change=e.target.dataset.changeSlot,remove=e.target.dataset.removeSlot,pick=e.target.dataset.pickDisc;
  if(add){state.discPicker={slot:Number(add),set:"all",main:"all",subs:[],expanded:null};renderCharacter();requestAnimationFrame(()=>$("#character-panel .disc-picker")?.scrollIntoView({behavior:"smooth",block:"start"}));return}
