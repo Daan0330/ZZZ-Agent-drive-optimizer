@@ -24,12 +24,129 @@ let optimizerCancelRequested=false;
 const state={discs:[],assignments:{wan:{},dan:{}},characters:{wan:DEFAULT_CHARACTER_DATA(),dan:DEFAULT_CHARACTER_DATA()},baseEditing:false,characterConfigOpen:false,characterConfigDraft:null,discPicker:{slot:null,set:"all",main:"all",subs:[],expanded:null},optimizer:{wan:DEFAULT_OPTIMIZER_CONFIG("wan"),dan:DEFAULT_OPTIMIZER_CONFIG("dan")},history:[],optimizerResults:null,editing:null,character:"wan"};
 const $=s=>document.querySelector(s);
 const dbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open("zzz-drive-optimizer",1);req.onupgradeneeded=()=>req.result.createObjectStore("data");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
-function applySavedData(saved){if(!saved)return;state.discs=saved.discs||[];state.assignments=saved.assignments||{wan:{},dan:{}};state.characters={wan:{...DEFAULT_CHARACTER_DATA(),...(saved.characters?.wan||{})},dan:{...DEFAULT_CHARACTER_DATA(),...(saved.characters?.dan||{})}};for(const c of ["wan","dan"]){for(const [k,v] of Object.entries(DEFAULT_CHARACTER_DATA().base))if(state.characters[c].base[k]==="")state.characters[c].base[k]=v;if(Object.values(state.characters[c].weapon).every(v=>v===""))state.characters[c].weapon={...DEFAULT_CHARACTER_DATA().weapon};}state.optimizer={wan:{...DEFAULT_OPTIMIZER_CONFIG("wan"),...(saved.optimizer?.wan||{})},dan:{...DEFAULT_OPTIMIZER_CONFIG("dan"),...(saved.optimizer?.dan||{})}};state.history=saved.history||[]}
+function applySavedData(saved){if(!saved)return;state.discs=saved.discs||[];state.assignments=saved.assignments||{wan:{},dan:{}};state.characters={wan:{...DEFAULT_CHARACTER_DATA(),...(saved.characters?.wan||{})},dan:{...DEFAULT_CHARACTER_DATA(),...(saved.characters?.dan||{})}};for(const c of ["wan","dan"]){for(const [k,v] of Object.entries(DEFAULT_CHARACTER_DATA().base))if(state.characters[c].base[k]==="")state.characters[c].base[k]=v;if(Object.values(state.characters[c].weapon).every(v=>v===""))state.characters[c].weapon={...DEFAULT_CHARACTER_DATA().weapon};}state.optimizer={wan:{...DEFAULT_OPTIMIZER_CONFIG("wan"),...(saved.optimizer?.wan||{})},dan:{...DEFAULT_OPTIMIZER_CONFIG("dan"),...(saved.optimizer?.dan||{})}};for(const c of ["wan","dan"]){const old=state.optimizer[c].constraints||{};state.optimizer[c].constraints=Object.fromEntries(PANEL_STATS.map(([id])=>[id,{enabled:!!old[id]?.enabled,min:old[id]?.min??"",max:old[id]?.max??""}]))}state.history=saved.history||[]}
 function loadLocalFallback(){try{const saved=JSON.parse(localStorage.getItem("zzz-drive-data")||"null");applySavedData(saved)}catch(error){console.warn("Local backup could not be loaded",error)}renderAll()}
 async function load(){try{const db=await dbPromise;const tx=db.transaction("data","readonly");const req=tx.objectStore("data").get("app");req.onsuccess=()=>{if(req.result)applySavedData(req.result);else loadLocalFallback();renderAll()};req.onerror=loadLocalFallback}catch(e){loadLocalFallback()}}
 async function persist(){try{const db=await dbPromise;const tx=db.transaction("data","readwrite");tx.objectStore("data").put({discs:state.discs,assignments:state.assignments,characters:state.characters,optimizer:state.optimizer,history:state.history},"app")}catch(e){localStorage.setItem("zzz-drive-data",JSON.stringify({discs:state.discs,assignments:state.assignments,characters:state.characters,optimizer:state.optimizer,history:state.history}))}}
 function backupPayload(){return {format:"zzz-drive-optimizer-backup",version:1,exportedAt:new Date().toISOString(),data:{discs:state.discs,assignments:state.assignments,characters:state.characters,optimizer:state.optimizer,history:state.history}}}
 function downloadBackup(){const blob=new Blob([JSON.stringify(backupPayload(),null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="zzz-drive-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
+
+const SCANNER_SET_TO_APP={
+"赤翼夜曲":"赤翼夜曲","星之碑":"星之碑","棘刺玫瑰":"棘刺玫瑰","谶羽之誓":"讖羽之誓","拂晓行纪":"拂曉行紀","呼啸沙龙":"呼嘯沙龍","囚徒手记":"囚徒手記","雪兔梦游仙境":"雪兔夢遊仙境","流光咏叹":"流光詠嘆","沧浪行歌":"滄浪行歌","月光骑士颂":"月光騎士頌","拂晓生花":"拂曉生花","山大王":"山大王","云岿如我":"雲巋如我","法厄同之歌":"法厄同之歌","如影相随":"如影相隨","折枝剑歌":"折枝劍歌","静听嘉音":"靜聽嘉音","混沌爵士":"混沌爵士","原始朋克":"原始龐克","啄木鸟电音":"啄木鳥電音","河豚电音":"河豚電音","震星迪斯科":"震星迪斯科","自由蓝调":"自由藍調","激素朋克":"激素龐克","灵魂摇滚":"靈魂搖滾","摇摆爵士":"搖擺爵士","炎狱重金属":"炎獄重金屬","混沌重金属":"混沌重金屬","雷暴重金属":"雷暴重金屬","极地重金属":"極地重金屬","獠牙重金属":"獠牙重金屬"
+};
+const APP_SET_TO_SCANNER=Object.fromEntries(Object.entries(SCANNER_SET_TO_APP).map(([scanner,app])=>[app,scanner]));
+const SCANNER_MAIN_IDS={
+1:{"生命值":"hp_flat"},
+2:{"攻击力":"atk_flat"},
+3:{"防御力":"def_flat"},
+4:{"生命值":"hp_pct","攻击力":"atk_pct","防御力":"def_pct","暴击率":"cr","暴击伤害":"cd","异常精通":"ap"},
+5:{"生命值":"hp_pct","攻击力":"atk_pct","防御力":"def_pct","穿透率":"pen_ratio","物理伤害加成":"dmg_phys","火属性伤害加成":"dmg_fire","冰属性伤害加成":"dmg_ice","电属性伤害加成":"dmg_elec","以太伤害加成":"dmg_ether","风属性伤害加成":"dmg_wind"},
+6:{"生命值":"hp_pct","攻击力":"atk_pct","防御力":"def_pct","异常掌控":"am","能量自动回复":"er","冲击力":"impact"}
+};
+const SCANNER_SUB_IDS={"暴击率":"cr","暴击伤害":"cd","异常精通":"ap","穿透值":"pen"};
+const SCANNER_PERCENT_MAIN=new Set(["hp_pct","atk_pct","def_pct","cr","cd","pen_ratio","dmg_phys","dmg_fire","dmg_ice","dmg_elec","dmg_ether","dmg_wind","am","er","impact"]);
+const SCANNER_PERCENT_SUB=new Set(["hp_pct","atk_pct","def_pct","cr","cd"]);
+const SCANNER_SUB_NAMES={hp_flat:"生命值",hp_pct:"生命值",atk_flat:"攻击力",atk_pct:"攻击力",def_flat:"防御力",def_pct:"防御力",cr:"暴击率",cd:"暴击伤害",ap:"异常精通",pen:"穿透值"};
+const SCANNER_MAIN_NAMES={hp_flat:"生命值",hp_pct:"生命值",atk_flat:"攻击力",atk_pct:"攻击力",def_flat:"防御力",def_pct:"防御力",cr:"暴击率",cd:"暴击伤害",ap:"异常精通",pen_ratio:"穿透率",dmg_phys:"物理伤害加成",dmg_fire:"火属性伤害加成",dmg_ice:"冰属性伤害加成",dmg_elec:"电属性伤害加成",dmg_ether:"以太伤害加成",dmg_wind:"风属性伤害加成",am:"异常掌控",er:"能量自动回复",impact:"冲击力"};
+function parseScannerValue(raw){
+ if(typeof raw==="number"&&Number.isFinite(raw))return {value:raw,percent:false};
+ if(typeof raw==="string"){
+  const valueText=raw.trim(),percent=valueText.endsWith("%"),value=Number(percent?valueText.slice(0,-1):valueText);
+  if(Number.isFinite(value))return {value,percent};
+ }
+ throw new Error("詞條數值格式不正確");
+}
+function scannerDiscSignature(d){return [d.set,d.slot,d.main,...d.subs.map(s=>s.id+":"+s.count).sort()].join("|")}
+function convertScannerDisc(row,index){
+ if(!row||typeof row!=="object")throw new Error("資料列不是物件");
+ if(row["品质"]!=="S"||Number(row["等级"])!==15||Number(row["最大等级"])!==15)throw new Error("目前最佳化器只支援 S 級、15 級驅動盤");
+ const set=SCANNER_SET_TO_APP[row["名称"]];
+ if(!set||!SETS.includes(set))throw new Error("不支援的套裝名稱："+String(row["名称"]||"（空白）"));
+ const slot=Number(row["槽位"]);
+ if(!Number.isInteger(slot)||slot<1||slot>6)throw new Error("位置必須為 1–6");
+ const mainEntries=Object.entries(row["主属性"]||{});
+ if(mainEntries.length!==1)throw new Error("主屬性必須且只能有一項");
+ const mainName=mainEntries[0][0],mainRaw=mainEntries[0][1],mainId=SCANNER_MAIN_IDS[slot]?.[mainName];
+ if(!mainId)throw new Error("位置 "+slot+" 不支援主屬性："+mainName);
+ const mainValue=parseScannerValue(mainRaw),mainDef=(MAIN[slot]||[]).find(x=>x[0]===mainId);
+ if(!mainDef)throw new Error("主屬性對應不到程式資料");
+ if(SCANNER_PERCENT_MAIN.has(mainId)!==mainValue.percent||Math.abs(mainValue.value-mainDef[2])>0.02)throw new Error("主屬性數值與 S 級 15 級標準不符："+mainName);
+ const sourceSubs=row["副属性"];
+ if(!Array.isArray(sourceSubs)||sourceSubs.length!==4)throw new Error("副屬性必須剛好四項");
+ const subs=sourceSubs.map(item=>{
+  const entries=Object.entries(item||{});
+  if(entries.length!==1)throw new Error("單一副屬性資料格式不正確");
+  const name=entries[0][0],parsed=parseScannerValue(entries[0][1]);
+  let id=SCANNER_SUB_IDS[name];
+  if(!id&&["生命值","攻击力","防御力"].includes(name))id=name==="生命值"?(parsed.percent?"hp_pct":"hp_flat"):name==="攻击力"?(parsed.percent?"atk_pct":"atk_flat"):(parsed.percent?"def_pct":"def_flat");
+  if(!id)throw new Error("不支援的副屬性："+name);
+  const stat=STATS.find(x=>x.id===id);
+  if(!stat||SCANNER_PERCENT_SUB.has(id)!==parsed.percent)throw new Error("副屬性類型不符："+name);
+  const rolls=parsed.value/stat.value,rounded=Math.round(rolls);
+  if(rounded<1||rounded>6||Math.abs(rolls-rounded)>0.025)throw new Error("副屬性數值不是固定強化檔位："+name+" "+String(entries[0][1]));
+  return {id,count:rounded-1};
+ });
+ const ids=subs.map(s=>s.id),extraRolls=subs.reduce((sum,s)=>sum+s.count,0);
+ if(new Set(ids).size!==4)throw new Error("副屬性不可重複");
+ if(ids.includes(mainId))throw new Error("主屬性與副屬性不可相同");
+ if(extraRolls<4||extraRolls>5)throw new Error("副屬性強化次數總和不符合 S 級 15 級規則");
+ return {id:"d"+Date.now().toString(36)+index.toString(36)+Math.random().toString(16).slice(2,6),set,slot,main:mainId,subs,scanner:{index:Number(row["序号"])||index+1,rarity:"S",level:15,maxLevel:15}};
+}
+function parseScannerImport(value,fileName){
+ if(!Array.isArray(value))throw new Error("Scanner JSON 頂層必須是陣列");
+ const discs=[],errors=[];
+ value.forEach((row,index)=>{try{discs.push(convertScannerDisc(row,index))}catch(error){errors.push("第 "+(index+1)+" 筆："+(error.message||"資料無法辨識"))}});
+ return {discs,errors,partial:/export\.partial\.json/i.test(fileName||"")};
+}
+function scannerExportValue(value,isPercent){
+ const rounded=Number(value.toFixed(2));
+ return isPercent?(Number.isInteger(rounded)?String(rounded):String(rounded))+"%":rounded;
+}
+function convertAppDiscToScanner(disc,index){
+ const set=APP_SET_TO_SCANNER[disc.set],main=(MAIN[disc.slot]||[]).find(x=>x[0]===disc.main);
+ if(!set||!main)throw new Error("有驅動盤的套裝或主屬性無法轉換成 Scanner 格式："+disc.id);
+ const mainPercent=SCANNER_PERCENT_MAIN.has(disc.main),mainName=SCANNER_MAIN_NAMES[disc.main];
+ if(!mainName)throw new Error("主屬性名稱無法轉換："+disc.main);
+ const subs=disc.subs.map(sub=>{
+  const stat=STATS.find(x=>x.id===sub.id),name=SCANNER_SUB_NAMES[sub.id];
+  if(!stat||!name)throw new Error("有不支援的副屬性："+sub.id);
+  return {[name]:scannerExportValue(stat.value*(1+Number(sub.count||0)),SCANNER_PERCENT_SUB.has(sub.id))};
+ });
+ return {"序号":index+1,"名称":set,"槽位":Number(disc.slot),"品质":"S","等级":15,"最大等级":15,"主属性":{[mainName]:scannerExportValue(main[2],mainPercent)},"副属性":subs};
+}
+function downloadScannerExport(){
+ try{
+  const output=state.discs.map((disc,index)=>convertAppDiscToScanner(disc,index));
+  const blob=new Blob([JSON.stringify(output,null,2)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="export-zzz-drive-discs-"+new Date().toISOString().slice(0,10)+".json";
+  document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+ }catch(error){alert("匯出失敗："+(error.message||"資料無法轉換"))}
+}
+async function importScannerFile(file){
+ const parsed=JSON.parse(await file.text()),result=parseScannerImport(parsed,file.name);
+ if(!result.discs.length)throw new Error("沒有可匯入的有效驅動盤。"+(result.errors[0]?"\n"+result.errors[0]:""));
+ const signatures=new Set(state.discs.map(scannerDiscSignature));
+ const possibleDuplicates=result.discs.filter(d=>signatures.has(scannerDiscSignature(d))).length;
+ const preview=[
+  "檔案："+file.name,
+  "辨識到："+parsed.length+" 筆",
+  "可匯入："+result.discs.length+" 筆",
+  "略過："+result.errors.length+" 筆",
+  "與現有庫存數值相同："+possibleDuplicates+" 筆（不會自動去重）",
+  result.partial?"\n注意：這是 Scanner 的 partial 部分掃描檔，可能不是完整庫存。":"",
+  "\n匯入方式：新增到現有庫存，不會覆蓋角色配裝、最佳化設定或歷史紀錄。",
+  result.errors.length?"\n略過原因（最多顯示 8 筆）：\n"+result.errors.slice(0,8).join("\n"):""
+ ].filter(Boolean).join("\n");
+ if(!confirm(preview+"\n\n確定匯入？"))return;
+ state.discs=[...result.discs,...state.discs];
+ await persist();renderAll();
+ alert("匯入完成：新增 "+result.discs.length+" 件，略過 "+result.errors.length+" 件。");
+}
+$("#export-scanner").addEventListener("click",downloadScannerExport);
+$("#import-scanner").addEventListener("click",()=>$("#scanner-file").click());
+$("#scanner-file").addEventListener("change",async e=>{const file=e.target.files?.[0];if(!file)return;try{await importScannerFile(file)}catch(error){alert("Scanner JSON 匯入失敗："+(error.message||"檔案無法讀取"))}e.target.value=""});
+
 function validateBackup(value){
  const data=value?.format==="zzz-drive-optimizer-backup"&&value.version===1?value.data:value;
  if(!data||!Array.isArray(data.discs)||!data.assignments||!data.characters||!data.optimizer)throw new Error("檔案格式不正確，或不是支援的備份版本。");
@@ -40,7 +157,7 @@ function validateBackup(value){
   const subIds=[];let rolls=0;
   for(const sub of subs){
    if(!sub||!validStats.has(sub.id)||!Number.isInteger(sub.count)||sub.count<0||sub.count>5)throw new Error("副屬性資料有誤，已取消匯入。");
-   subIds.push(sub.id);rolls+=1+sub.count;
+   subIds.push(sub.id);rolls+=sub.count;
   }
   if(new Set(subIds).size!==4||subIds.includes(d.main)||rolls<4||rolls>5)throw new Error("副屬性重複、與主屬性衝突，或強化次數不合法。");
   ids.add(d.id);discById.set(d.id,d);
@@ -127,7 +244,7 @@ function renderCharacter(){
  const weaponReady=Object.values(saved.weapon).some(v=>v!==""&&Number.isFinite(Number(v)));
  const ready=discs.length===6&&baseReady&&weaponReady;
  let preview='<p class="muted">請先指派完整六件驅動盤，並確認角色基礎面板與武器加成。</p>';
- if(ready){const result=window.ZZZOptimizer.calculatePanel(state.character,Object.fromEntries(Object.entries(saved.base).map(([k,v])=>[k,Number(v)])),Object.fromEntries(Object.entries(saved.weapon).map(([k,v])=>[k,Number(v||0)])),discs);preview=result.ok?'<div class="stat-results">'+Object.entries({hp:"生命值",atk:"攻擊力",def:"防禦力",ap:"異常精通",cr:"暴擊率",cd:"暴擊傷害"}).map(([k,label])=>'<div><span>'+label+'</span><strong>'+result.panel[k]+'</strong></div>').join("")+'</div><h4 class="config-subtitle">驅動盤額外屬性（不含角色／武器基礎值）</h4><div class="stat-results">'+Object.entries({pen_ratio:"穿透率",dmg_phys:"物理傷害",dmg_fire:"火傷",dmg_ice:"冰傷",dmg_elec:"電傷",dmg_ether:"以太傷害",dmg_wind:"風傷",am_pct:"異常掌控",er_pct:"能量自動回復",impact_pct:"衝擊力"}).map(([k,label])=>'<div><span>'+label+'</span><strong>+'+result.discExtras[k]+'%</strong></div>').join("")+'</div>':'<p class="validation">'+esc(result.reason)+'</p>'}
+ if(ready){const result=window.ZZZOptimizer.calculatePanel(state.character,Object.fromEntries(Object.entries(saved.base).map(([k,v])=>[k,Number(v)])),Object.fromEntries(Object.entries(saved.weapon).map(([k,v])=>[k,Number(v||0)])),discs);preview=result.ok?'<div class="stat-results">'+Object.entries({hp:"生命值",atk:"攻擊力",def:"防禦力",cr:"暴擊率",cd:"暴擊傷害",ap:"異常精通"}).map(([k,label])=>'<div><span>'+label+'</span><strong>'+result.panel[k]+'</strong></div>').join("")+'</div><h4 class="config-subtitle">驅動盤額外屬性（不含角色／武器基礎值）</h4><div class="stat-results">'+Object.entries({pen_ratio:"穿透率",dmg_phys:"物理傷害",dmg_fire:"火傷",dmg_ice:"冰傷",dmg_elec:"電傷",dmg_ether:"以太傷害",dmg_wind:"風傷",am_pct:"異常掌控",er_pct:"能量自動回復",impact_pct:"衝擊力"}).map(([k,label])=>'<div><span>'+label+'</span><strong>+'+result.discExtras[k]+'%</strong></div>').join("")+'</div>':'<p class="validation">'+esc(result.reason)+'</p>'}
  const configContent=state.characterConfigOpen?'<div class="character-config-content"><h4 class="config-subtitle">角色基礎面板</h4><div class="base-stats">'+fields+'</div><h4 class="config-subtitle">武器加成</h4>'+weaponEditor+(state.baseEditing?'<div class="character-config-actions"><button type="button" id="cancel-character-config" class="secondary">取消</button><button type="button" id="save-character-config" class="primary">儲存</button></div>':'<button type="button" id="edit-character-config" class="secondary full-button">修改</button>')+'</div>':'';
  $("#character-panel").innerHTML=renderDiscPicker()+'<div class="slots">'+[1,2,3,4,5,6].map(n=>{const d=state.discs.find(x=>x.id===assigned[n]);return '<div class="slot-card"><h3>位置 '+n+'</h3>'+(d?'<div class="disc-title">'+esc(d.set)+'</div><div class="disc-meta">'+esc((MAIN[n]||[]).find(x=>x[0]===d.main)?.[1]||"")+'</div><button data-remove-slot="'+n+'">移除 / 更換</button>':'<button data-add-slot="'+n+'">＋ 指派驅動盤</button>')+'</div>'}).join("")+'</div><section class="panel character-config-panel"><button type="button" id="toggle-character-config" class="character-config-toggle" aria-expanded="'+(state.characterConfigOpen?"true":"false")+'"><span>角色面板與武器加成</span><span class="config-chevron">'+(state.characterConfigOpen?"收合　⌃":"展開　⌄")+'</span></button>'+configContent+'</section><section class="panel"><h3>目前配裝面板預覽</h3>'+preview+'</section>';
 }
@@ -149,7 +266,7 @@ $("#character-panel").onclick=e=>{
  const expand=e.target.closest("[data-picker-expand]")?.dataset.pickerExpand;
  if(expand){state.discPicker.expanded=state.discPicker.expanded===expand?null:expand;renderCharacter();return}
  if(e.target.closest("[data-picker-clear]")){state.discPicker={...state.discPicker,set:"all",main:"all",subs:[],expanded:null};renderCharacter();return}
- if(e.target.id==="toggle-character-config"){state.characterConfigOpen=!state.characterConfigOpen;renderCharacter();return}
+ if(e.target.closest("#toggle-character-config")){state.characterConfigOpen=!state.characterConfigOpen;renderCharacter();return}
  if(e.target.id==="edit-character-config"){state.characterConfigDraft=JSON.parse(JSON.stringify(state.characters[state.character]));state.baseEditing=true;renderCharacter();return}
  if(e.target.id==="cancel-character-config"){state.characterConfigDraft=null;state.baseEditing=false;renderCharacter();return}
  if(e.target.id==="save-character-config"){state.characters[state.character]=state.characterConfigDraft;state.characterConfigDraft=null;state.baseEditing=false;persist();renderCharacter();return}
@@ -185,15 +302,14 @@ const WEIGHT_PRESETS={
  anomaly:{label:"異常精通參考",weights:{hp_flat:0.2,atk_flat:0.5,def_flat:0.2,hp_pct:0.2,atk_pct:1,def_pct:0.2,cr:0.3,cd:0.3,ap:2.5,pen:0.5}}
 };
 const OPT_STATS=[["hp_flat","小生命"],["atk_flat","小攻擊"],["def_flat","小防禦"],["hp_pct","大生命"],["atk_pct","大攻擊"],["def_pct","大防禦"],["cr","暴擊率"],["cd","暴擊傷害"],["ap","異常精通"],["pen","穿透值"]];
-const PANEL_STATS=[["hp","生命值"],["atk","攻擊力"],["def","防禦力"],["ap","異常精通"],["cr","暴擊率"],["cd","暴擊傷害"]];
-const EXTRA_CONSTRAINT_STATS=[["pen_ratio","穿透率（驅動盤加成）"],["dmg_phys","物理傷害（驅動盤加成）"],["dmg_fire","火傷（驅動盤加成）"],["dmg_ice","冰傷（驅動盤加成）"],["dmg_elec","電傷（驅動盤加成）"],["dmg_ether","以太傷害（驅動盤加成）"],["dmg_wind","風傷（驅動盤加成）"],["am_pct","異常掌控（驅動盤加成）"],["er_pct","能量自動回復（驅動盤加成）"],["impact_pct","衝擊力（驅動盤加成）"]];
+const PANEL_STATS=[["hp","生命值"],["atk","攻擊力"],["def","防禦力"],["cr","暴擊率"],["cd","暴擊傷害"],["ap","異常精通"]];
 function renderOptimizer(){
  const c=state.character,cfg=state.optimizer[c],other=c==="wan"?"dan":"wan";
  const checks=(arr,selected,type)=>arr.map(name=>'<label class="check-option"><input type="checkbox" data-opt="'+type+'" value="'+esc(name)+'" '+(selected.includes(name)?"checked":"")+'><span>'+esc(name)+'</span></label>').join("");
- const mainFilterRows=[4,5,6].map(slot=>{const selected=cfg.mainStatFilters?.[slot]||"";return '<label class="weight-row"><span>位置 '+slot+'</span><select data-main-filter="'+slot+'"><option value="">不限</option>'+(MAIN[slot]||[]).map(([id,label])=>'<option value="'+id+'" '+(selected===id?"selected":"")+'>'+label+'</option>').join("")+'</select></label>'}).join("");
+ const mainFilterRows=[4,5,6].map(slot=>{const selected=cfg.mainStatFilters?.[slot]||"";return '<label class="main-filter-row"><span>位置 '+slot+'</span><select data-main-filter="'+slot+'"><option value="">不限</option>'+(MAIN[slot]||[]).map(([id,label])=>'<option value="'+id+'" '+(selected===id?"selected":"")+'>'+label+'</option>').join("")+'</select></label>'}).join("");
  const presetOptions=Object.entries(WEIGHT_PRESETS).map(([id,p])=>'<option value="'+id+'" '+((cfg.weightPreset||"custom")===id?"selected":"")+'>'+p.label+'</option>').join("");
  const weightRows=OPT_STATS.map(([id,label])=>'<label class="weight-row"><span><input type="checkbox" data-enabled="'+id+'" '+(cfg.enabledStats.includes(id)?"checked":"")+'>'+label+'</span><input type="number" step="any" data-weight="'+id+'" value="'+esc(cfg.weights[id]??1)+'" aria-label="'+label+'權重"></label>').join("");
- const constraintRows=[...PANEL_STATS,...EXTRA_CONSTRAINT_STATS].map(([id,label])=>{const r=cfg.constraints[id]||{enabled:false,min:"",max:""};return '<div class="constraint-row"><label><input type="checkbox" data-constraint-enabled="'+id+'" '+(r.enabled?"checked":"")+'>'+label+'</label><input type="number" step="any" data-constraint-min="'+id+'" value="'+esc(r.min??"")+'" placeholder="最低"><input type="number" step="any" data-constraint-max="'+id+'" value="'+esc(r.max??"")+'" placeholder="最高"></div>'}).join("");
+ const constraintRows=PANEL_STATS.map(([id,label])=>{const r=cfg.constraints[id]||{enabled:false,min:"",max:""};return '<div class="constraint-row"><label><input type="checkbox" data-constraint-enabled="'+id+'" '+(r.enabled?"checked":"")+'>'+label+'</label><input type="number" step="any" data-constraint-min="'+id+'" value="'+esc(r.min??"")+'" placeholder="最低"><input type="number" step="any" data-constraint-max="'+id+'" value="'+esc(r.max??"")+'" placeholder="最高"></div>'}).join("");
  const baseReady=Object.values(state.characters[c].base).every(v=>v!==""&&Number.isFinite(Number(v)))&&Object.values(state.characters[c].weapon).some(v=>v!==""&&Number.isFinite(Number(v)));
  const result=state.optimizerResults&&state.optimizerResults.character===c?state.optimizerResults.result:null;
  const historyItems=state.history.filter(h=>h.character===c).slice(0,20);
@@ -243,7 +359,7 @@ function saveOptimizerConfig(){
  OPT_STATS.forEach(([id])=>{const el=root.querySelector('[data-weight="'+id+'"]');if(el)cfg.weights[id]=Number(el.value)||0});
  cfg.mainStatFilters=cfg.mainStatFilters||{4:"",5:"",6:""};
  [4,5,6].forEach(slot=>{cfg.mainStatFilters[slot]=root.querySelector('[data-main-filter="'+slot+'"]')?.value||""});
- [...PANEL_STATS,...EXTRA_CONSTRAINT_STATS].forEach(([id])=>{const old=cfg.constraints[id]||{};cfg.constraints[id]={enabled:!!root.querySelector('[data-constraint-enabled="'+id+'"]')?.checked,min:root.querySelector('[data-constraint-min="'+id+'"]')?.value??old.min??"",max:root.querySelector('[data-constraint-max="'+id+'"]')?.value??old.max??""}});
+ cfg.constraints=Object.fromEntries(PANEL_STATS.map(([id])=>{const old=cfg.constraints[id]||{};return [id,{enabled:!!root.querySelector('[data-constraint-enabled="'+id+'"]')?.checked,min:root.querySelector('[data-constraint-min="'+id+'"]')?.value??old.min??"",max:root.querySelector('[data-constraint-max="'+id+'"]')?.value??old.max??""}]}));
  cfg.includeOtherCharacters=$("#include-other")?.checked||false;
  persist();
 }
