@@ -136,6 +136,7 @@ const mainFilterInput={
   discs:build.map((d,i)=>({...d,id:"main-filter-"+i})),
   character:"dan",base:{hp:10000,atk:1000,def:800,ap:100,cr:5,cd:50},weapon:{},
   fourPieceSets:["星之碑"],twoPieceSets:["棘刺玫瑰"],
+  weights:{cr_pct:1},enabledStats:["cr_pct"],
   mainStatFilters:{4:"cd"}
 };
 assert.equal(O.optimize(mainFilterInput).results.length,0,"slot 4 main stat filter should reject a different main stat");
