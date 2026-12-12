@@ -206,3 +206,16 @@
 #optimizer-panel .history-actions button{width:100%;min-width:0;min-height:42px;white-space:normal;word-break:keep-all;line-height:1.35}
 #optimizer-panel .history-row:last-child{border-bottom:0}
 @media(min-width:620px){#optimizer-panel .history-row{padding:12px 0}#optimizer-panel .history-details{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+
+/* Compact history action row and aligned two-column score breakdown */
+#optimizer-panel .history-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
+#optimizer-panel .history-date{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;font-variant-numeric:tabular-nums}
+#optimizer-panel .history-delete{min-width:52px;padding:7px 10px;white-space:nowrap}
+#optimizer-panel .history-actions{grid-template-columns:minmax(0,1fr)}
+#optimizer-panel .history-view{width:100%}
+#optimizer-panel .score-breakdown-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 8px;margin:8px 0 12px}
+#optimizer-panel .score-breakdown-item{display:flex;flex-direction:column;justify-content:space-between;gap:5px;min-width:0;padding:8px 9px;border-radius:8px;background:var(--surface2)}
+#optimizer-panel .score-breakdown-label{font-size:12px;color:var(--muted);font-weight:650}
+#optimizer-panel .score-breakdown-equation{font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:-.2px}
+@media(max-width:360px){#optimizer-panel .history-top{grid-template-columns:auto minmax(0,1fr) auto;gap:5px}#optimizer-panel .history-date{font-size:12px}#optimizer-panel .history-delete{min-width:46px;padding:6px 7px}#optimizer-panel .score-breakdown-grid{gap:6px}#optimizer-panel .score-breakdown-item{padding:7px 6px}#optimizer-panel .score-breakdown-equation{font-size:11px}}
