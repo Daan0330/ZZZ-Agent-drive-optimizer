@@ -463,3 +463,15 @@
   #optimizer-panel .set-picker-options .check-option{font-size:14px}
   #optimizer-panel .result-disc{font-size:14px}
 }
+
+/* Compact collapsible equipped-disc cards in character loadout */
+.loadout-slot-card{padding:0;min-height:0;overflow:hidden}
+.loadout-disc-details>summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:7px;padding:12px;cursor:pointer;min-height:58px}
+.loadout-disc-details>summary::-webkit-details-marker{display:none}
+.loadout-slot-number{font-size:12px;font-weight:750;color:var(--accent);white-space:nowrap}
+.loadout-slot-set{font-size:13px;font-weight:650;min-width:0;overflow-wrap:anywhere}
+.loadout-chevron{font-size:16px;color:var(--muted);transition:transform .15s ease}
+.loadout-disc-details[open] .loadout-chevron{transform:rotate(180deg)}
+.loadout-disc-content{padding:0 12px 12px;border-top:1px solid var(--line)}
+.loadout-disc-content .disc-main{margin-top:10px}
+.loadout-disc-content .loadout-disc-actions{margin-top:10px}
