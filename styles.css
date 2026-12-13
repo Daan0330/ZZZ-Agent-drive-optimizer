@@ -475,3 +475,33 @@
 .loadout-disc-content{padding:0 12px 12px;border-top:1px solid var(--line)}
 .loadout-disc-content .disc-main{margin-top:10px}
 .loadout-disc-content .loadout-disc-actions{margin-top:10px}
+
+/* One shared disclosure for all six equipped discs */
+.loadout-group{padding:0;overflow:hidden}
+.loadout-group-details>summary{list-style:none;display:grid;grid-template-columns:1fr auto auto auto;align-items:center;gap:10px;padding:14px;cursor:pointer}
+.loadout-group-details>summary::-webkit-details-marker{display:none}
+.loadout-group-heading{font-size:13px;font-weight:700;color:var(--muted)}
+.loadout-group-summary{grid-column:1/-1;grid-row:2;font-size:15px;line-height:1.4;overflow-wrap:anywhere}
+.loadout-group-count{font-size:12px;color:var(--muted);white-space:nowrap}
+.loadout-group-details[open]>.loadout-group-summary{color:var(--text)}
+.loadout-group-details[open]>summary .loadout-chevron{transform:rotate(180deg)}
+.loadout-group-details>.slots{padding:0 12px 12px;border-top:1px solid var(--line)}
+.loadout-slot-head{display:flex;align-items:center;gap:8px;padding:10px 10px 0}
+.loadout-slot-head .loadout-slot-set{font-weight:650;flex:1}
+.loadout-slot-card .loadout-disc-content{padding:0 10px 10px}
+@media(max-width:480px){.loadout-group-details>summary{gap:7px;padding:12px}.loadout-group-summary{font-size:14px}}
+
+
+/* History cards: three relevant metrics, compact and balanced on mobile */
+#optimizer-panel .history-row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+#optimizer-panel .history-row:last-child{border-bottom:1px solid var(--line)}
+#optimizer-panel .history-top{grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+#optimizer-panel .history-details{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#optimizer-panel .history-detail{padding:9px 7px;text-align:center;align-content:center}
+#optimizer-panel .history-detail span{font-size:12px;line-height:1.3}
+#optimizer-panel .history-detail strong{font-size:14px;line-height:1.35;white-space:nowrap}
+#optimizer-panel .history-detail-score{border:1px solid var(--line)}
+#optimizer-panel .history-detail-score strong{color:var(--accent)}
+#optimizer-panel .history-actions{grid-template-columns:minmax(0,1fr)}
+#optimizer-panel .history-view{margin:0}
+@media(max-width:360px){#optimizer-panel .history-row{padding:9px;gap:8px}#optimizer-panel .history-details{gap:5px}#optimizer-panel .history-detail{padding:8px 4px}#optimizer-panel .history-detail span{font-size:11px}#optimizer-panel .history-detail strong{font-size:13px}}
