@@ -165,33 +165,35 @@ function downloadScannerExport(){
 async function importScannerFile(file){
  const parsed=JSON.parse(await file.text()),result=parseScannerImport(parsed,file.name);
  if(!result.discs.length)throw new Error("沒有可匯入的有效驅動盤。"+(result.errors[0]?"\n"+result.errors[0]:""));
- const existingSignatures=new Set(state.discs.map(scannerDiscSignature));
- const importedSignatures=new Set();
+ const existingCounts=new Map();
+ state.discs.forEach(disc=>{
+  const signature=scannerDiscSignature(disc);
+  existingCounts.set(signature,(existingCounts.get(signature)||0)+1);
+ });
+ const matchedCounts=new Map();
  const newDiscs=[];
- let duplicateExisting=0,duplicateInFile=0;
+ let matchedExisting=0;
  result.discs.forEach(disc=>{
   const signature=scannerDiscSignature(disc);
-  if(existingSignatures.has(signature)){
-   duplicateExisting++;
+  const matched=matchedCounts.get(signature)||0;
+  const existing=existingCounts.get(signature)||0;
+  if(matched<existing){
+   matchedCounts.set(signature,matched+1);
+   matchedExisting++;
    return;
   }
-  if(importedSignatures.has(signature)){
-   duplicateInFile++;
-   return;
-  }
-  importedSignatures.add(signature);
   newDiscs.push(disc);
  });
  const preview=[
   "檔案："+file.name,
   "掃描資料："+parsed.length+" 筆",
   "有效資料："+result.discs.length+" 筆",
-  "可新增："+newDiscs.length+" 筆",
-  "與現有庫存完全相同（略過）："+duplicateExisting+" 筆",
-  "Scanner 檔案內重複（略過）："+duplicateInFile+" 筆",
+  "可新增："+newDiscs.length+" 件",
+  "與現有庫存配對略過："+matchedExisting+" 件",
   "格式錯誤（略過）："+result.errors.length+" 筆",
   result.partial?"\n注意：這是 Scanner 的 partial 部分掃描檔，只會新增掃描到的驅動盤，不會刪除網站中未出現在本次掃描的資料。":"",
   "\n比對條件：套裝、位置、主屬性，以及四項副屬性的種類、數值與排列順序。Scanner 序號不參與比對。",
+  "\n相同指紋的多件實體會依掃描筆數保留，不會因為屬性完全相同而互相合併。",
   "\n匯入只新增缺少的驅動盤，不會覆蓋或刪除既有資料，也不會改動角色配裝、最佳化設定或歷史紀錄。",
   result.errors.length?"\n格式錯誤原因（最多顯示 8 筆）：\n"+result.errors.slice(0,8).join("\n"):""
  ].filter(Boolean).join("\n");
@@ -201,7 +203,7 @@ async function importScannerFile(file){
   await persist();
   renderAll();
  }
- alert("同步完成：新增 "+newDiscs.length+" 件，略過重複 "+(duplicateExisting+duplicateInFile)+" 件，格式錯誤 "+result.errors.length+" 件。");
+ alert("同步完成：新增 "+newDiscs.length+" 件，與現有庫存配對略過 "+matchedExisting+" 件，格式錯誤 "+result.errors.length+" 筆。");
 }
 $("#export-scanner").addEventListener("click",downloadScannerExport);
 $("#import-scanner").addEventListener("click",()=>$("#scanner-file").click());
