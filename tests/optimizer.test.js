@@ -38,6 +38,20 @@ assert.deepEqual(O.SET_EFFECTS["如影相隨"],{dmg_aftershock_dash:15},"Shadow 
 assert.deepEqual(O.SET_EFFECTS["山大王"],{daze_pct:6},"King of the Summit 2pc Daze effect should be represented");
 assert.deepEqual(O.SET_EFFECTS["拂曉生花"],{dmg_basic:15},"Dawn's Bloom 2pc Basic Attack DMG effect should be represented");
 assert.equal(O.formatSetBonuses({def_pct:16,cr_pct:8,er_pct:20,pen_ratio:8,am_pct:8,shield_pct:15,dmg_basic:15}),"防禦力 +16%、暴擊率 +8%、能量自動回復 +20%、穿透率 +8%、異常掌控 +8%、護盾量 +15%、普通攻擊傷害 +15%","all displayed percentage effects should use readable labels and percent units");
+const autoFlatWeights = O.calculateFlatSubstatWeights(
+  {hp:5736,atk:626,def:441},
+  {baseStat:"def",baseValue:446},
+  {hp_pct:2,atk_pct:3,def_pct:1}
+);
+assert.equal(autoFlatWeights.def_flat,0.35,"flat DEF weight should use (character base + weapon flat base) and floor ratio to 2 decimals");
+assert.equal(autoFlatWeights.atk_flat,0.15,"flat ATK weight should use 3% big substat value and the matching weapon base only");
+assert.equal(autoFlatWeights.hp_flat,0.52,"flat HP weight should use 3% big substat value");
+const changedBigWeight = O.calculateFlatSubstatWeights(
+  {hp:5736,atk:626,def:441},
+  {baseStat:"def",baseValue:446},
+  {hp_pct:2,atk_pct:3,def_pct:2}
+);
+assert.equal(changedBigWeight.def_flat,0.70,"flat weight should scale immediately with big-stat weight");
 assert.equal(O.roundHalfUp(2733.49),2733);
 assert.equal(O.roundHalfUp(2733.50),2734);
 assert.equal(O.ceilPanelStat(2703.01),2704,"HP must always round fractional values up");
