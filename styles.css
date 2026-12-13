@@ -320,3 +320,19 @@
   #optimizer-panel .score-breakdown-item{padding:7px 6px}
   #optimizer-panel .score-breakdown-equation{font-size:12px;letter-spacing:-.15px}
 }
+
+
+/* Centered optimizer set-picker modal with a two-column, internally scrolling list */
+#set-picker-dialog{width:min(560px,calc(100vw - 28px));max-width:none;max-height:80vh;max-height:80dvh;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);box-shadow:0 22px 70px #0008}
+#set-picker-dialog::backdrop{background:#0009;backdrop-filter:blur(2px)}
+#set-picker-dialog .set-picker-dialog-content{display:flex;flex-direction:column;max-height:80vh;max-height:80dvh;min-height:0;padding:16px}
+#set-picker-dialog .dialog-head{flex:none;margin-bottom:8px}
+#set-picker-dialog .muted{flex:none;margin:0 0 12px;font-size:13px}
+#set-picker-dialog .set-modal-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 12px;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 3px 12px}
+#set-picker-dialog .set-modal-option{display:flex;align-items:center;gap:9px;min-width:0;min-height:42px;padding:7px 5px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.35;cursor:pointer}
+#set-picker-dialog .set-modal-option input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+#set-picker-dialog .set-modal-option span{overflow-wrap:anywhere}
+#set-picker-dialog .set-picker-dialog-footer{display:flex;align-items:center;gap:8px;flex:none;padding-top:12px;border-top:1px solid var(--line);background:var(--surface)}
+#set-picker-dialog .set-picker-dialog-footer button{min-height:42px;padding:8px 13px;white-space:nowrap}
+#set-picker-dialog .set-picker-footer-spacer{flex:1}
+@media(max-width:380px){#set-picker-dialog .set-picker-dialog-content{padding:12px}#set-picker-dialog .set-modal-options{gap:2px 7px}#set-picker-dialog .set-modal-option{font-size:13px;gap:6px}#set-picker-dialog .set-picker-dialog-footer{gap:6px}#set-picker-dialog .set-picker-dialog-footer button{padding:7px 9px;font-size:13px}}
