@@ -320,3 +320,146 @@
   #optimizer-panel .score-breakdown-item{padding:7px 6px}
   #optimizer-panel .score-breakdown-equation{font-size:12px;letter-spacing:-.15px}
 }
+
+
+/* Centered optimizer set-picker modal with a two-column, internally scrolling list */
+#set-picker-dialog{width:min(560px,calc(100vw - 28px));max-width:none;max-height:80vh;max-height:80dvh;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);box-shadow:0 22px 70px #0008}
+#set-picker-dialog::backdrop{background:#0009;backdrop-filter:blur(2px)}
+#set-picker-dialog .set-picker-dialog-content{display:flex;flex-direction:column;max-height:80vh;max-height:80dvh;min-height:0;padding:16px}
+#set-picker-dialog .dialog-head{flex:none;margin-bottom:8px}
+#set-picker-dialog .muted{flex:none;margin:0 0 12px;font-size:13px}
+#set-picker-dialog .set-modal-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 12px;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:2px 3px 12px}
+#set-picker-dialog .set-modal-option{display:flex;align-items:center;gap:9px;min-width:0;min-height:42px;padding:7px 5px;border-bottom:1px solid var(--line);font-size:14px;line-height:1.35;cursor:pointer}
+#set-picker-dialog .set-modal-option input{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+#set-picker-dialog .set-modal-option span{overflow-wrap:anywhere}
+#set-picker-dialog .set-picker-dialog-footer{display:flex;align-items:center;gap:8px;flex:none;padding-top:12px;border-top:1px solid var(--line);background:var(--surface)}
+#set-picker-dialog .set-picker-dialog-footer button{min-height:42px;padding:8px 13px;white-space:nowrap}
+#set-picker-dialog .set-picker-footer-spacer{flex:1}
+@media(max-width:380px){#set-picker-dialog .set-picker-dialog-content{padding:12px}#set-picker-dialog .set-modal-options{gap:2px 7px}#set-picker-dialog .set-modal-option{font-size:13px;gap:6px}#set-picker-dialog .set-picker-dialog-footer{gap:6px}#set-picker-dialog .set-picker-dialog-footer button{padding:7px 9px;font-size:13px}}
+
+
+/* Rebalance optimizer sections after removing explanatory copy */
+#optimizer-panel .optimizer-set-section .set-picker-grid{margin-top:12px}
+#optimizer-panel .optimizer-main-filter-section .main-filter-list{margin-top:12px}
+#optimizer-panel .optimizer-constraint-section .constraint-row:first-of-type{margin-top:12px}
+#optimizer-panel .optimizer-weight-section .weight-grid{margin-top:12px}
+
+
+/* Cross-page readability pass: enlarge frequently used data and choices, keep helper copy compact */
+.tabs .tab{font-size:16px;line-height:1.35;min-height:46px}
+.section-head .primary{font-size:16px;min-height:44px}
+.inventory-filters select{font-size:15px;min-height:44px;padding:10px 11px}
+.backup-actions .small-btn{font-size:13px;min-height:38px}
+#inventory-count{font-size:13px}
+
+/* Drive-disc inventory: set/slot, main stat and substats are the information users scan repeatedly */
+#inventory .disc-card{padding:14px}
+#inventory .disc-title{font-size:16px;line-height:1.4}
+#inventory .disc-meta{font-size:14px;line-height:1.4}
+#inventory .disc-main{font-size:16px;line-height:1.5;margin:9px 0 7px}
+#inventory .substats{font-size:14px;line-height:1.5;gap:6px 12px}
+#inventory .disc-tools .version{font-size:12px}
+#inventory .icon-action{width:34px;height:34px;font-size:17px}
+#inventory .card-actions button{font-size:14px;min-height:40px}
+
+/* Character loadout: make slot selection and the equipped disc details easier to read */
+#character-switch .character-search-wrap input{font-size:16px;min-height:44px}
+#character-switch .character-list .character{font-size:14px;line-height:1.4}
+#character-switch .character-count{font-size:13px}
+#character-panel .picker-heading h3,
+#character-panel .panel>h3{font-size:19px;line-height:1.4}
+#character-panel .slot-card{padding:13px;min-height:112px}
+#character-panel .slot-card h3{font-size:15px;line-height:1.4}
+#character-panel .slot-card>button{font-size:15px;line-height:1.4;min-height:44px}
+#character-panel .loadout-disc-card{padding:11px}
+#character-panel .disc-title{font-size:15px;line-height:1.4}
+#character-panel .disc-meta{font-size:13px;line-height:1.4}
+#character-panel .disc-main{font-size:15px;line-height:1.5;margin:8px 0}
+#character-panel .substats{font-size:14px;line-height:1.5;gap:5px 9px}
+#character-panel .loadout-disc-actions button{font-size:14px;min-height:42px}
+#character-panel .picker-filter-chip,
+#character-panel .picker-clear{font-size:14px;line-height:1.4;min-height:42px;padding:9px 11px}
+#character-panel .picker-subtitle{font-size:15px;line-height:1.4}
+#character-panel .picker-check{font-size:15px;line-height:1.45;min-height:38px}
+#character-panel .picker-check input{width:19px;height:19px}
+#character-panel .picker-count{font-size:14px}
+#character-panel .picker-disc-card .disc-title{font-size:15px}
+#character-panel .picker-disc-card .disc-meta{font-size:13px}
+#character-panel .picker-disc-card .disc-main{font-size:15px}
+#character-panel .picker-disc-card .substats{font-size:14px}
+#character-panel .picker-disc-card .full-button{font-size:15px;min-height:44px}
+
+/* Character panel values: labels remain secondary; calculated values get visual priority */
+#character-panel .base-stat-row{font-size:15px;line-height:1.5;padding:11px 4px}
+#character-panel .base-stat-row strong{font-size:17px;line-height:1.4}
+#character-panel .base-stat-row input{font-size:16px;min-height:42px}
+#character-panel .stat-results{gap:9px}
+#character-panel .stat-results>div{font-size:14px;line-height:1.45;padding:11px;gap:8px}
+#character-panel .stat-results strong{font-size:17px;line-height:1.4}
+#character-panel .character-config-toggle{font-size:16px;line-height:1.4;min-height:46px}
+#character-panel .character-config-actions button,
+#character-panel .character-config-panel .full-button{font-size:15px;min-height:44px}
+
+/* Optimizer: enlarge selection controls, conditions and the actual build data */
+#optimizer-panel .character-list .character{font-size:14px;line-height:1.4}
+#optimizer-panel .set-picker-heading{font-size:16px;line-height:1.4}
+#optimizer-panel .set-picker>summary{font-size:16px;line-height:1.4;min-height:46px}
+#optimizer-panel .set-picker-options .check-option{font-size:15px;line-height:1.45;min-height:38px}
+#optimizer-panel .set-selected-chip{font-size:14px;line-height:1.4}
+#optimizer-panel .main-filter-row>span{font-size:16px}
+#optimizer-panel .main-filter-row select{font-size:16px;min-height:46px}
+#optimizer-panel .weight-row{font-size:15px;line-height:1.5;min-height:40px}
+#optimizer-panel .weight-row input[type=number],
+#optimizer-panel .constraint-row input[type=number]{font-size:15px;min-height:42px}
+#optimizer-panel .constraint-row label{font-size:15px;line-height:1.45}
+#optimizer-panel .result-head{font-size:17px;line-height:1.5}
+#optimizer-panel .result-card>.full-button{font-size:15px;min-height:44px}
+#optimizer-panel .result-card .stat-results>div{font-size:14px;line-height:1.45}
+#optimizer-panel .result-card .stat-results strong{font-size:17px;line-height:1.4}
+#optimizer-panel .result-disc{font-size:15px;line-height:1.55;padding:11px}
+#optimizer-panel .result-disc b{font-size:16px;line-height:1.45}
+#optimizer-panel .result-disc .disc-main{font-size:15px;line-height:1.5}
+#optimizer-panel .result-disc .substats{font-size:14px;line-height:1.5;gap:5px 10px}
+#optimizer-panel .history-detail strong{font-size:16px;line-height:1.45}
+#optimizer-panel .history-actions button{font-size:15px;min-height:44px}
+#optimizer-panel .comparison-stat b{font-size:17px;line-height:1.45}
+#optimizer-panel .comparison-disc span{font-size:15px;line-height:1.5}
+
+/* Selection dialogs and forms: readable labels and touch targets without enlarging helper text */
+#disc-dialog .form-label,
+#disc-dialog .main-fixed-label,
+#disc-dialog label{font-size:15px;line-height:1.45}
+#disc-dialog select,
+#disc-dialog input{font-size:16px;min-height:44px}
+#disc-dialog .slot-choice{font-size:16px;min-height:44px}
+#disc-dialog .sub-row select,
+#disc-dialog .sub-row input{font-size:15px;min-height:42px}
+#disc-dialog .dialog-actions button{font-size:14px;min-height:44px}
+#character-dialog label{font-size:15px;line-height:1.45}
+#character-dialog input,
+#character-dialog select{font-size:16px;min-height:44px}
+#set-picker-dialog .set-modal-option{font-size:15px;line-height:1.45;min-height:44px}
+#set-picker-dialog .set-modal-option input{width:20px;height:20px}
+#set-picker-dialog .set-picker-dialog-footer button{font-size:14px;min-height:44px}
+
+@media(max-width:430px){
+  #inventory .disc-card{padding:12px}
+  #inventory .disc-title{font-size:15px}
+  #inventory .disc-meta{font-size:13px}
+  #inventory .disc-main{font-size:15px}
+  #inventory .substats{font-size:13px;gap:5px 9px}
+  #character-panel .base-stat-row strong,
+  #character-panel .stat-results strong{font-size:16px}
+  #optimizer-panel .result-head{font-size:16px}
+}
+@media(max-width:380px){
+  .tabs .tab{font-size:14px;padding:10px 3px}
+  #inventory .disc-title{font-size:14px}
+  #inventory .disc-meta{font-size:12px}
+  #inventory .disc-main{font-size:14px}
+  #inventory .substats{font-size:12px}
+  #character-panel .disc-main{font-size:14px}
+  #character-panel .substats{font-size:13px}
+  #optimizer-panel .set-picker-options .check-option{font-size:14px}
+  #optimizer-panel .result-disc{font-size:14px}
+}
