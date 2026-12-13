@@ -441,7 +441,9 @@ function renderOptimizer(){
  const c=state.optimizerMode==="wan"?"wan":state.optimizerCharacter,cfg=state.optimizer[c];
  const checks=(arr,selected,type)=>arr.map(name=>'<label class="check-option"><input type="checkbox" data-opt="'+type+'" value="'+esc(name)+'" '+(selected.includes(name)?"checked":"")+'><span>'+esc(name)+'</span></label>').join("");
  const mainFilterRows=[4,5,6].map(slot=>{const selected=cfg.mainStatFilters?.[slot]||"";return '<label class="main-filter-row"><span>位置 '+slot+'</span><select data-main-filter="'+slot+'"><option value="">不限</option>'+(MAIN[slot]||[]).map(([id,label])=>'<option value="'+id+'" '+(selected===id?"selected":"")+'>'+label+'</option>').join("")+'</select></label>'}).join("");
- const weightRows=OPT_STATS.map(([id,label])=>'<label class="weight-row"><span><input type="checkbox" data-enabled="'+id+'" '+(cfg.enabledStats.includes(id)?"checked":"")+'>'+label+'</span><input type="number" step="any" data-weight="'+id+'" value="'+esc(cfg.weights[id]??1)+'" aria-label="'+label+'權重"></label>').join("");
+  const characterData=state.characters[c],effectiveWeights=window.ZZZOptimizer.calculateFlatSubstatWeights(characterData.base,numericWeapon(characterData.weapon),cfg.weights);
+  const flatWeightIds=new Set(["hp_flat","atk_flat","def_flat"]);
+  const weightRows=OPT_STATS.map(([id,label])=>'<label class="weight-row"><span><input type="checkbox" data-enabled="'+id+'" '+(cfg.enabledStats.includes(id)?"checked":"")+'>'+label+'</span><input type="number" step="any" data-weight="'+id+'" value="'+esc(effectiveWeights[id]??1)+'" aria-label="'+label+'權重" '+(flatWeightIds.has(id)?'readonly aria-readonly="true" title="依角色與武器基礎屬性自動換算"':'')+'></label>').join("");
  const constraintRows=PANEL_STATS.map(([id,label])=>{const r=cfg.constraints[id]||{enabled:false,min:"",max:""};return '<div class="constraint-row"><label><input type="checkbox" data-constraint-enabled="'+id+'" '+(r.enabled?"checked":"")+'>'+label+'</label><input type="number" step="any" data-constraint-min="'+id+'" value="'+esc(r.min??"")+'" placeholder="最低"><input type="number" step="any" data-constraint-max="'+id+'" value="'+esc(r.max??"")+'" placeholder="最高"></div>'}).join("");
  const baseReady=Object.values(state.characters[c].base).every(v=>v!==""&&Number.isFinite(Number(v)))&&!!state.characters[c].weapon.baseStat&&state.characters[c].weapon.baseValue!==""&&Number.isFinite(Number(state.characters[c].weapon.baseValue));
  const result=state.optimizerResults&&state.optimizerResults.character===c?state.optimizerResults.result:null;
@@ -490,13 +492,22 @@ function activeOptimizerCharacter(){return state.optimizerMode==="wan"?"wan":sta
 function saveOptimizerConfig(){
  const cfg=state.optimizer[activeOptimizerCharacter()],root=$("#optimizer-panel");
  cfg.enabledStats=OPT_STATS.map(x=>x[0]).filter(id=>root.querySelector('[data-enabled="'+id+'"]')?.checked);
- OPT_STATS.forEach(([id])=>{const el=root.querySelector('[data-weight="'+id+'"]');if(el)cfg.weights[id]=Number(el.value)||0});
+  OPT_STATS.forEach(([id])=>{const el=root.querySelector('[data-weight="'+id+'"]');if(el&&!["hp_flat","atk_flat","def_flat"].includes(id))cfg.weights[id]=Number(el.value)||0});
+  Object.assign(cfg.weights,window.ZZZOptimizer.calculateFlatSubstatWeights(state.characters[activeOptimizerCharacter()].base,numericWeapon(state.characters[activeOptimizerCharacter()].weapon),cfg.weights));
  cfg.mainStatFilters=cfg.mainStatFilters||{4:"",5:"",6:""};
  [4,5,6].forEach(slot=>{cfg.mainStatFilters[slot]=root.querySelector('[data-main-filter="'+slot+'"]')?.value||""});
  cfg.constraints=Object.fromEntries(PANEL_STATS.map(([id])=>{const old=cfg.constraints[id]||{};return [id,{enabled:!!root.querySelector('[data-constraint-enabled="'+id+'"]')?.checked,min:root.querySelector('[data-constraint-min="'+id+'"]')?.value??old.min??"",max:root.querySelector('[data-constraint-max="'+id+'"]')?.value??old.max??""}]}));
  cfg.includeOtherCharacters=$("#include-other")?.checked||false;
  persist();
 }
+$("#optimizer-panel").addEventListener("input",e=>{
+  if(!e.target.matches("[data-weight]")||["hp_flat","atk_flat","def_flat"].includes(e.target.dataset.weight))return;
+  const c=activeOptimizerCharacter(),cfg=state.optimizer[c],root=$("#optimizer-panel");
+  const weights={...cfg.weights};
+  ["hp_pct","atk_pct","def_pct"].forEach(id=>{const field=root.querySelector('[data-weight="'+id+'"]');if(field)weights[id]=Number(field.value)||0;});
+  const calculated=window.ZZZOptimizer.calculateFlatSubstatWeights(state.characters[c].base,numericWeapon(state.characters[c].weapon),weights);
+  for(const id of ["hp_flat","atk_flat","def_flat"]){const field=root.querySelector('[data-weight="'+id+'"]');if(field)field.value=calculated[id];}
+});
 $("#optimizer-panel").addEventListener("change",e=>{
  if(e.target.id==="optimizer-character-select"){saveOptimizerConfig();state.optimizerCharacter=e.target.value;state.optimizerResults=null;renderOptimizer();return;}
  if(e.target.matches("input,select")&&!e.target.matches("[data-weight-name]"))saveOptimizerConfig();
