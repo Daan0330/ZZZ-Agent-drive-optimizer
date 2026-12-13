@@ -95,7 +95,7 @@ function parseScannerValue(raw){
  }
  throw new Error("詞條數值格式不正確");
 }
-function scannerDiscSignature(d){return [d.set,d.slot,d.main,...d.subs.map(s=>s.id+":"+s.count).sort()].join("|")}
+function scannerDiscSignature(d){return [d.set,d.slot,d.main,...d.subs.map(s=>s.id+":"+s.count)].join("|")}
 function convertScannerDisc(row,index){
  if(!row||typeof row!=="object")throw new Error("資料列不是物件");
  if(row["品质"]!=="S"||Number(row["等级"])!==15||Number(row["最大等级"])!==15)throw new Error("目前最佳化器只支援 S 級、15 級驅動盤");
@@ -165,22 +165,43 @@ function downloadScannerExport(){
 async function importScannerFile(file){
  const parsed=JSON.parse(await file.text()),result=parseScannerImport(parsed,file.name);
  if(!result.discs.length)throw new Error("沒有可匯入的有效驅動盤。"+(result.errors[0]?"\n"+result.errors[0]:""));
- const signatures=new Set(state.discs.map(scannerDiscSignature));
- const possibleDuplicates=result.discs.filter(d=>signatures.has(scannerDiscSignature(d))).length;
+ const existingSignatures=new Set(state.discs.map(scannerDiscSignature));
+ const importedSignatures=new Set();
+ const newDiscs=[];
+ let duplicateExisting=0,duplicateInFile=0;
+ result.discs.forEach(disc=>{
+  const signature=scannerDiscSignature(disc);
+  if(existingSignatures.has(signature)){
+   duplicateExisting++;
+   return;
+  }
+  if(importedSignatures.has(signature)){
+   duplicateInFile++;
+   return;
+  }
+  importedSignatures.add(signature);
+  newDiscs.push(disc);
+ });
  const preview=[
   "檔案："+file.name,
-  "辨識到："+parsed.length+" 筆",
-  "可匯入："+result.discs.length+" 筆",
-  "略過："+result.errors.length+" 筆",
-  "與現有庫存數值相同："+possibleDuplicates+" 筆（不會自動去重）",
-  result.partial?"\n注意：這是 Scanner 的 partial 部分掃描檔，可能不是完整庫存。":"",
-  "\n匯入方式：新增到現有庫存，不會覆蓋角色配裝、最佳化設定或歷史紀錄。",
-  result.errors.length?"\n略過原因（最多顯示 8 筆）：\n"+result.errors.slice(0,8).join("\n"):""
- ].filter(Boolean).join("\n");
- if(!confirm(preview+"\n\n確定匯入？"))return;
- state.discs=[...result.discs,...state.discs];
- await persist();renderAll();
- alert("匯入完成：新增 "+result.discs.length+" 件，略過 "+result.errors.length+" 件。");
+  "掃描資料："+parsed.length+" 筆",
+  "有效資料："+result.discs.length+" 筆",
+  "可新增："+newDiscs.length+" 筆",
+  "與現有庫存完全相同（略過）："+duplicateExisting+" 筆",
+  "Scanner 檔案內重複（略過）："+duplicateInFile+" 筆",
+  "格式錯誤（略過）："+result.errors.length+" 筆",
+  result.partial?"\\n注意：這是 Scanner 的 partial 部分掃描檔，只會新增掃描到的驅動盤，不會刪除網站中未出現在本次掃描的資料。":"",
+  "\\n比對條件：套裝、位置、主屬性，以及四項副屬性的種類、數值與排列順序。Scanner 序號不參與比對。",
+  "\\n匯入只新增缺少的驅動盤，不會覆蓋或刪除既有資料，也不會改動角色配裝、最佳化設定或歷史紀錄。",
+  result.errors.length?"\\n格式錯誤原因（最多顯示 8 筆）：\\n"+result.errors.slice(0,8).join("\\n"):""
+ ].filter(Boolean).join("\\n");
+ if(!confirm(preview+"\\n\\n確定執行同步？"))return;
+ if(newDiscs.length){
+  state.discs=[...newDiscs,...state.discs];
+  await persist();
+  renderAll();
+ }
+ alert("同步完成：新增 "+newDiscs.length+" 件，略過重複 "+(duplicateExisting+duplicateInFile)+" 件，格式錯誤 "+result.errors.length+" 件。");
 }
 $("#export-scanner").addEventListener("click",downloadScannerExport);
 $("#import-scanner").addEventListener("click",()=>$("#scanner-file").click());
