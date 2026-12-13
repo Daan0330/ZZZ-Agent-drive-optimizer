@@ -95,7 +95,7 @@ function parseScannerValue(raw){
  }
  throw new Error("詞條數值格式不正確");
 }
-function scannerDiscSignature(d){return [d.set,d.slot,d.main,...d.subs.map(s=>s.id+":"+s.count).sort()].join("|")}
+function scannerDiscSignature(d){return [d.set,d.slot,d.main,...d.subs.map(s=>s.id+":"+s.count)].join("|")}
 function convertScannerDisc(row,index){
  if(!row||typeof row!=="object")throw new Error("資料列不是物件");
  if(row["品质"]!=="S"||Number(row["等级"])!==15||Number(row["最大等级"])!==15)throw new Error("目前最佳化器只支援 S 級、15 級驅動盤");
@@ -165,22 +165,45 @@ function downloadScannerExport(){
 async function importScannerFile(file){
  const parsed=JSON.parse(await file.text()),result=parseScannerImport(parsed,file.name);
  if(!result.discs.length)throw new Error("沒有可匯入的有效驅動盤。"+(result.errors[0]?"\n"+result.errors[0]:""));
- const signatures=new Set(state.discs.map(scannerDiscSignature));
- const possibleDuplicates=result.discs.filter(d=>signatures.has(scannerDiscSignature(d))).length;
+ const existingCounts=new Map();
+ state.discs.forEach(disc=>{
+  const signature=scannerDiscSignature(disc);
+  existingCounts.set(signature,(existingCounts.get(signature)||0)+1);
+ });
+ const matchedCounts=new Map();
+ const newDiscs=[];
+ let matchedExisting=0;
+ result.discs.forEach(disc=>{
+  const signature=scannerDiscSignature(disc);
+  const matched=matchedCounts.get(signature)||0;
+  const existing=existingCounts.get(signature)||0;
+  if(matched<existing){
+   matchedCounts.set(signature,matched+1);
+   matchedExisting++;
+   return;
+  }
+  newDiscs.push(disc);
+ });
  const preview=[
   "檔案："+file.name,
-  "辨識到："+parsed.length+" 筆",
-  "可匯入："+result.discs.length+" 筆",
-  "略過："+result.errors.length+" 筆",
-  "與現有庫存數值相同："+possibleDuplicates+" 筆（不會自動去重）",
-  result.partial?"\n注意：這是 Scanner 的 partial 部分掃描檔，可能不是完整庫存。":"",
-  "\n匯入方式：新增到現有庫存，不會覆蓋角色配裝、最佳化設定或歷史紀錄。",
-  result.errors.length?"\n略過原因（最多顯示 8 筆）：\n"+result.errors.slice(0,8).join("\n"):""
+  "掃描資料："+parsed.length+" 筆",
+  "有效資料："+result.discs.length+" 筆",
+  "可新增："+newDiscs.length+" 件",
+  "與現有庫存配對略過："+matchedExisting+" 件",
+  "格式錯誤（略過）："+result.errors.length+" 筆",
+  result.partial?"\n注意：這是 Scanner 的 partial 部分掃描檔，只會新增掃描到的驅動盤，不會刪除網站中未出現在本次掃描的資料。":"",
+  "\n比對條件：套裝、位置、主屬性，以及四項副屬性的種類、數值與排列順序。Scanner 序號不參與比對。",
+  "\n相同指紋的多件實體會依掃描筆數保留，不會因為屬性完全相同而互相合併。",
+  "\n匯入只新增缺少的驅動盤，不會覆蓋或刪除既有資料，也不會改動角色配裝、最佳化設定或歷史紀錄。",
+  result.errors.length?"\n格式錯誤原因（最多顯示 8 筆）：\n"+result.errors.slice(0,8).join("\n"):""
  ].filter(Boolean).join("\n");
- if(!confirm(preview+"\n\n確定匯入？"))return;
- state.discs=[...result.discs,...state.discs];
- await persist();renderAll();
- alert("匯入完成：新增 "+result.discs.length+" 件，略過 "+result.errors.length+" 件。");
+ if(!confirm(preview+"\n\n確定執行同步？"))return;
+ if(newDiscs.length){
+  state.discs=[...newDiscs,...state.discs];
+  await persist();
+  renderAll();
+ }
+ alert("同步完成：新增 "+newDiscs.length+" 件，與現有庫存配對略過 "+matchedExisting+" 件，格式錯誤 "+result.errors.length+" 筆。");
 }
 $("#export-scanner").addEventListener("click",downloadScannerExport);
 $("#import-scanner").addEventListener("click",()=>$("#scanner-file").click());
@@ -292,10 +315,10 @@ function renderCharacter(){
  const weaponReady=!!saved.weapon.baseStat&&saved.weapon.baseValue!==""&&Number.isFinite(Number(saved.weapon.baseValue));
  const ready=discs.length===6&&baseReady&&weaponReady;
  let preview='<p class="muted">請先指派完整六件驅動盤，並確認角色基礎面板與武器加成。</p>';
- if(ready){const result=window.ZZZOptimizer.calculatePanel(state.character,Object.fromEntries(Object.entries(saved.base).map(([k,v])=>[k,Number(v)])),numericWeapon(saved.weapon),discs);preview=result.ok?'<div class="stat-results">'+Object.entries({hp:"生命值",atk:"攻擊力",def:"防禦力",cr:"暴擊率",cd:"暴擊傷害",ap:"異常精通"}).map(([k,label])=>'<div><span>'+label+'</span><strong>'+formatPanelStat(k,result.panel[k])+'</strong></div>').join("")+'</div><h4 class="config-subtitle">驅動盤額外屬性（不含角色／武器基礎值）</h4><div class="stat-results">'+Object.entries({pen_ratio:"穿透率",dmg_phys:"物理傷害",dmg_fire:"火傷",dmg_ice:"冰傷",dmg_elec:"電傷",dmg_ether:"以太傷害",dmg_wind:"風傷",am_pct:"異常掌控",er_pct:"能量自動回復",impact_pct:"衝擊力"}).map(([k,label])=>'<div><span>'+label+'</span><strong>+'+result.discExtras[k]+'%</strong></div>').join("")+'</div>':'<p class="validation">'+esc(result.reason)+'</p>'}
+ if(ready){const result=window.ZZZOptimizer.calculatePanel(state.character,Object.fromEntries(Object.entries(saved.base).map(([k,v])=>[k,Number(v)])),numericWeapon(saved.weapon),discs);preview=result.ok?'<div class="stat-results">'+Object.entries({hp:"生命值",atk:"攻擊力",def:"防禦力",cr:"暴擊率",cd:"暴擊傷害",ap:"異常精通"}).map(([k,label])=>'<div><span>'+label+'</span><strong>'+formatPanelStat(k,result.panel[k])+'</strong></div>').join("")+'</div><h4 class="config-subtitle">驅動盤額外屬性（不含角色／武器基礎值）</h4><div class="stat-results">'+Object.entries({pen_ratio:"穿透率",dmg_phys:"物理傷害",dmg_fire:"火傷",dmg_ice:"冰傷",dmg_elec:"電傷",dmg_ether:"以太傷害",dmg_wind:"風傷",am_pct:"異常掌控",er_pct:"能量自動回復",impact_pct:"衝擊力"}).filter(([k])=>Number(result.discExtras[k])>0).map(([k,label])=>'<div><span>'+label+'</span><strong>+'+result.discExtras[k]+'%</strong></div>').join("")+'</div>':'<p class="validation">'+esc(result.reason)+'</p>'}
  const configContent=state.characterConfigOpen?'<div class="character-config-content">'+(state.baseEditing?'<label class="stat-field">角色名稱<input type="text" data-character-name value="'+esc(cfg.name||"")+'" maxlength="40"></label>':'')+'<h4 class="config-subtitle">角色基礎面板</h4><div class="base-stats">'+fields+'</div><h4 class="config-subtitle">武器面板</h4><p class="muted">武器基礎屬性與額外加成分開設定。</p>'+weaponEditor+(state.baseEditing?'<div class="character-config-actions"><button type="button" id="cancel-character-config" class="secondary">取消</button><button type="button" id="save-character-config" class="primary">儲存</button></div>':'<button type="button" id="edit-character-config" class="secondary full-button">修改</button>')+'</div>':'';
  $("#character-switch").innerHTML='<div class="character-switch-toolbar"><label class="character-search-wrap"><span aria-hidden="true">⌕</span><input id="character-search" type="search" placeholder="搜尋角色名稱" aria-label="搜尋角色名稱"></label><span class="character-count">'+Object.keys(state.characters).length+' 位角色</span></div><div class="character-list" id="character-list">'+Object.entries(state.characters).map(([id,ch])=>'<button type="button" class="character '+(id===state.character?"active":"")+'" data-character="'+esc(id)+'" data-character-name="'+esc(ch.name.toLowerCase())+'" aria-pressed="'+(id===state.character?"true":"false")+'" title="'+esc(ch.name)+'"><span class="character-avatar" aria-hidden="true">'+esc(Array.from(ch.name||"?")[0])+'</span><span class="character-label">'+esc(ch.name)+'</span></button>').join("")+'<button type="button" class="character add-character" id="add-character"><span class="character-avatar" aria-hidden="true">＋</span><span class="character-label">新增角色</span></button></div>';
- $("#character-panel").innerHTML=renderDiscPicker()+'<div class="slots">'+[1,2,3,4,5,6].map(n=>{const d=state.discs.find(x=>x.id===assigned[n]);return '<div class="slot-card"><h3>位置 '+n+'</h3>'+(d?'<article class="disc-card loadout-disc-card"><div class="disc-top"><div class="disc-heading"><span class="disc-title">'+esc(d.set)+'</span><span class="disc-meta"> · 位置 '+n+'</span></div><span class="version">#'+d.id.slice(-4)+'</span></div><div class="disc-main">主屬性：'+esc(mainLabel(n,d.main))+'</div><div class="substats">'+d.subs.map(sub=>'<span>'+subStatSummary(sub)+'</span>').join("")+'</div><div class="loadout-disc-actions"><button type="button" data-change-slot="'+n+'">更換</button><button type="button" class="secondary" data-remove-slot="'+n+'">卸下</button></div></article>':'<button data-add-slot="'+n+'">＋ 指派驅動盤</button>')+'</div>'}).join("")+'</div><section class="panel character-config-panel"><div class="character-panel-heading"><h3>'+esc(saved.name)+'</h3>'+(state.character!=="wan"&&state.character!=="dan"?'<button type="button" class="small-btn delete" id="delete-character">刪除角色</button>':'')+'</div><button type="button" id="toggle-character-config" class="character-config-toggle" aria-expanded="'+(state.characterConfigOpen?"true":"false")+'"><span>角色面板與武器加成</span><span class="config-chevron">'+(state.characterConfigOpen?"收合　⌃":"展開　⌄")+'</span></button>'+configContent+'</section><section class="panel"><h3>目前配裝面板預覽</h3>'+preview+'</section>';
+ $("#character-panel").innerHTML=renderDiscPicker()+'<div class="slots">'+[1,2,3,4,5,6].map(n=>{const d=state.discs.find(x=>x.id===assigned[n]);return d?'<div class="slot-card loadout-slot-card"><details class="loadout-disc-details"><summary><span class="loadout-slot-number">位置 '+n+'</span><span class="loadout-slot-set">'+esc(d.set)+'</span><span class="version">#'+d.id.slice(-4)+'</span><span class="loadout-chevron" aria-hidden="true">⌄</span></summary><div class="loadout-disc-content"><div class="disc-main">主屬性：'+esc(mainLabel(n,d.main))+'</div><div class="substats">'+d.subs.map(sub=>'<span>'+subStatSummary(sub)+'</span>').join("")+'</div><div class="loadout-disc-actions"><button type="button" data-change-slot="'+n+'">更換</button><button type="button" class="secondary" data-remove-slot="'+n+'">卸下</button></div></div></details></div>':'<div class="slot-card"><h3>位置 '+n+'</h3><button data-add-slot="'+n+'">＋ 指派驅動盤</button></div>'}).join("")+'</div><section class="panel character-config-panel"><div class="character-panel-heading"><h3>'+esc(saved.name)+'</h3>'+(state.character!=="wan"&&state.character!=="dan"?'<button type="button" class="small-btn delete" id="delete-character">刪除角色</button>':'')+'</div><button type="button" id="toggle-character-config" class="character-config-toggle" aria-expanded="'+(state.characterConfigOpen?"true":"false")+'"><span>角色面板與武器加成</span><span class="config-chevron">'+(state.characterConfigOpen?"收合　⌃":"展開　⌄")+'</span></button>'+configContent+'</section><section class="panel"><h3>目前配裝面板預覽</h3>'+preview+'</section>';
 }
 $("#character-panel").addEventListener("input",e=>{
  if(!state.baseEditing||!state.characterConfigDraft)return;
