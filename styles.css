@@ -490,3 +490,18 @@
 .loadout-slot-head .loadout-slot-set{font-weight:650;flex:1}
 .loadout-slot-card .loadout-disc-content{padding:0 10px 10px}
 @media(max-width:480px){.loadout-group-details>summary{gap:7px;padding:12px}.loadout-group-summary{font-size:14px}}
+
+
+/* History cards: three relevant metrics, compact and balanced on mobile */
+#optimizer-panel .history-row{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+#optimizer-panel .history-row:last-child{border-bottom:1px solid var(--line)}
+#optimizer-panel .history-top{grid-template-columns:auto minmax(0,1fr) auto;gap:8px}
+#optimizer-panel .history-details{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#optimizer-panel .history-detail{padding:9px 7px;text-align:center;align-content:center}
+#optimizer-panel .history-detail span{font-size:12px;line-height:1.3}
+#optimizer-panel .history-detail strong{font-size:14px;line-height:1.35;white-space:nowrap}
+#optimizer-panel .history-detail-score{border:1px solid var(--line)}
+#optimizer-panel .history-detail-score strong{color:var(--accent)}
+#optimizer-panel .history-actions{grid-template-columns:minmax(0,1fr)}
+#optimizer-panel .history-view{margin:0}
+@media(max-width:360px){#optimizer-panel .history-row{padding:9px;gap:8px}#optimizer-panel .history-details{gap:5px}#optimizer-panel .history-detail{padding:8px 4px}#optimizer-panel .history-detail span{font-size:11px}#optimizer-panel .history-detail strong{font-size:13px}}
