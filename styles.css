@@ -7,7 +7,7 @@
 .history-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
 .history-row:last-child{border-bottom:0}.history-row>div{min-width:0;display:grid;gap:4px}.history-row b{font-size:13px}.history-row small{color:var(--muted);font-size:12px}
 
-.backup-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0}.backup-actions{display:flex;gap:7px}.backup-actions .small-btn{padding:8px 10px;font-size:12px}
+.backup-tools{display:grid;gap:12px;margin:10px 0 14px}.backup-tools>#inventory-count{min-height:18px}.backup-group{display:grid;gap:7px;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.backup-group-title{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.3px}.backup-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.backup-actions .small-btn{width:100%;min-height:42px;padding:9px 8px;font-size:13px;white-space:normal;line-height:1.35}
 
 .comparison-panel{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .comparison-panel[hidden]{display:none}
