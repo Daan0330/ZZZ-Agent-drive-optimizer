@@ -80,6 +80,14 @@
       <div class="dialog-actions"><button type="button" class="secondary" id="cancel-character-dialog-bottom">取消</button><button type="submit" class="primary">建立角色</button></div>
     </form>
   </dialog>
+  <dialog id="set-picker-dialog" class="set-picker-dialog" aria-labelledby="set-picker-title">
+    <div class="set-picker-dialog-content">
+      <div class="dialog-head"><div><p class="eyebrow">SET SELECTION</p><h2 id="set-picker-title">選擇套裝</h2></div><button type="button" class="icon-btn" id="set-picker-cancel" aria-label="關閉">✕</button></div>
+      <p class="muted" id="set-picker-hint">請選擇套裝。</p>
+      <div id="set-picker-options" class="set-modal-options"></div>
+      <div class="set-picker-dialog-footer"><button type="button" class="secondary" id="set-picker-clear">清除選擇</button><button type="button" class="secondary" id="set-picker-select-all">全選</button><span class="set-picker-footer-spacer"></span><button type="button" class="secondary" id="set-picker-cancel-bottom">取消</button><button type="button" class="primary" id="set-picker-confirm">確定</button></div>
+    </div>
+  </dialog>
   <script src="./optimizer.js"></script>
   <script src="./app.js"></script>
 </body>
