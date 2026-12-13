@@ -1,4 +1,4 @@
-const CACHE = "zzz-drive-optimizer-v6";
+const CACHE = "zzz-drive-optimizer-v7";
 const FILES = [
   "./", "./index.html", "./styles.css", "./optimizer.js", "./app.js",
   "./manifest.webmanifest", "./icons/icon-192.svg", "./icons/icon-512.svg"
