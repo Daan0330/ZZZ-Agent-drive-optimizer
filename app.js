@@ -304,9 +304,35 @@ $("#main-filter").onchange=renderInventory;
 $("#usage-filter").onchange=renderInventory;
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tab,.page").forEach(x=>x.classList.remove("active"));b.classList.add("active");$("#"+b.dataset.page).classList.add("active")});
 $("#character-switch").addEventListener("input",e=>{if(e.target.id!=="character-search")return;const query=e.target.value.trim().toLocaleLowerCase();$("#character-list").querySelectorAll("[data-character]").forEach(button=>{button.hidden=!button.dataset.characterName.includes(query)});});
+const BUILTIN_CHARACTER_IDS=new Set(["wan","dan","miyabi","shunguang","yixuan"]);
 $("#character-switch").addEventListener("click",e=>{
  const button=e.target.closest("[data-character]");
- if(button){state.baseEditing=false;state.characterConfigDraft=null;state.characterConfigOpen=false;state.character=button.dataset.character;renderCharacter();return}
+ if(button){
+  const pageScrollY=window.scrollY;
+  const list=$("#character-list");
+  const listScrollLeft=list?.scrollLeft||0;
+  // Remove focus from the button before its parent is re-rendered; otherwise
+  // mobile browsers may scroll the whole document to the old focus position.
+  if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
+  state.baseEditing=false;state.characterConfigDraft=null;state.characterConfigOpen=false;state.character=button.dataset.character;
+  renderCharacter();
+  requestAnimationFrame(()=>{
+   const nextList=$("#character-list");
+   if(nextList){
+    nextList.scrollLeft=listScrollLeft;
+    const selected=nextList.querySelector('[data-character="'+CSS.escape(state.character)+'"]');
+    if(selected){
+     const listRect=nextList.getBoundingClientRect(),itemRect=selected.getBoundingClientRect();
+     let nextLeft=nextList.scrollLeft;
+     if(itemRect.left<listRect.left)nextLeft-=listRect.left-itemRect.left;
+     else if(itemRect.right>listRect.right)nextLeft+=itemRect.right-listRect.right;
+     if(nextLeft!==nextList.scrollLeft)nextList.scrollTo({left:nextLeft,behavior:"smooth"});
+    }
+   }
+   window.scrollTo(0,pageScrollY);
+  });
+  return;
+ }
  if(e.target.closest("#add-character"))openCharacterDialog();
 });
 function renderDiscPicker(){
@@ -344,7 +370,7 @@ function renderCharacter(){
  const equippedSets=Object.values(assigned).map(id=>state.discs.find(x=>x.id===id)).filter(Boolean).reduce((acc,d)=>{acc[d.set]=(acc[d.set]||0)+1;return acc;},{});
  const loadoutSetSummary=Object.entries(equippedSets).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"zh-Hant")).map(([name])=>name).join(" × ")||"尚未指派驅動盤";
  const equippedCount=Object.values(assigned).filter(Boolean).length;
- $("#character-panel").innerHTML=renderDiscPicker()+'<section class="panel loadout-group"><details class="loadout-group-details"><summary><span class="loadout-group-heading">已裝備驅動盤</span><strong class="loadout-group-summary">'+esc(loadoutSetSummary)+'</strong><span class="loadout-group-count">'+equippedCount+'/6</span><span class="loadout-chevron" aria-hidden="true">⌄</span></summary><div class="slots">'+[1,2,3,4,5,6].map(n=>{const d=state.discs.find(x=>x.id===assigned[n]);return d?'<div class="slot-card loadout-slot-card"><div class="loadout-slot-head"><span class="loadout-slot-number">位置 '+n+'</span><span class="loadout-slot-set">'+esc(d.set)+'</span><span class="version">#'+d.id.slice(-4)+'</span></div><div class="loadout-disc-content"><div class="disc-main">主屬性：'+esc(mainLabel(n,d.main))+'</div><div class="substats">'+d.subs.map(sub=>'<span>'+subStatSummary(sub)+'</span>').join("")+'</div><div class="loadout-disc-actions"><button type="button" data-change-slot="'+n+'">更換</button><button type="button" class="secondary" data-remove-slot="'+n+'">卸下</button></div></div></div>':'<div class="slot-card"><h3>位置 '+n+'</h3><button data-add-slot="'+n+'">＋ 指派驅動盤</button></div>'}).join("")+'</div></details></section>'+'<section class="panel character-config-panel"><div class="character-panel-heading"><h3>'+esc(saved.name)+'</h3>'+(state.character!=="wan"&&state.character!=="dan"?'<button type="button" class="small-btn delete" id="delete-character">刪除角色</button>':'')+'</div><button type="button" id="toggle-character-config" class="character-config-toggle" aria-expanded="'+(state.characterConfigOpen?"true":"false")+'"><span>角色面板與武器加成</span><span class="config-chevron">'+(state.characterConfigOpen?"收合　⌃":"展開　⌄")+'</span></button>'+configContent+'</section><section class="panel"><h3>目前配裝面板預覽</h3>'+preview+'</section>';
+ $("#character-panel").innerHTML=renderDiscPicker()+'<section class="panel loadout-group"><details class="loadout-group-details"><summary><span class="loadout-group-heading">已裝備驅動盤</span><strong class="loadout-group-summary">'+esc(loadoutSetSummary)+'</strong><span class="loadout-group-count">'+equippedCount+'/6</span><span class="loadout-chevron" aria-hidden="true">⌄</span></summary><div class="slots">'+[1,2,3,4,5,6].map(n=>{const d=state.discs.find(x=>x.id===assigned[n]);return d?'<div class="slot-card loadout-slot-card"><div class="loadout-slot-head"><span class="loadout-slot-number">位置 '+n+'</span><span class="loadout-slot-set">'+esc(d.set)+'</span><span class="version">#'+d.id.slice(-4)+'</span></div><div class="loadout-disc-content"><div class="disc-main">主屬性：'+esc(mainLabel(n,d.main))+'</div><div class="substats">'+d.subs.map(sub=>'<span>'+subStatSummary(sub)+'</span>').join("")+'</div><div class="loadout-disc-actions"><button type="button" data-change-slot="'+n+'">更換</button><button type="button" class="secondary" data-remove-slot="'+n+'">卸下</button></div></div></div>':'<div class="slot-card"><h3>位置 '+n+'</h3><button data-add-slot="'+n+'">＋ 指派驅動盤</button></div>'}).join("")+'</div></details></section>'+'<section class="panel character-config-panel"><div class="character-panel-heading"><h3>'+esc(saved.name)+'</h3>'+(!BUILTIN_CHARACTER_IDS.has(state.character)?'<button type="button" class="small-btn delete" id="delete-character">刪除角色</button>':'')+'</div><button type="button" id="toggle-character-config" class="character-config-toggle" aria-expanded="'+(state.characterConfigOpen?"true":"false")+'"><span>角色面板與武器加成</span><span class="config-chevron">'+(state.characterConfigOpen?"收合　⌃":"展開　⌄")+'</span></button>'+configContent+'</section><section class="panel"><h3>目前配裝面板預覽</h3>'+preview+'</section>';
 }
 $("#character-panel").addEventListener("input",e=>{
  if(!state.baseEditing||!state.characterConfigDraft)return;
@@ -372,7 +398,7 @@ $("#character-panel").onclick=e=>{
  if(e.target.id==="edit-character-config"){state.characterConfigDraft=JSON.parse(JSON.stringify(state.characters[state.character]));state.baseEditing=true;renderCharacter();return}
  if(e.target.id==="cancel-character-config"){state.characterConfigDraft=null;state.baseEditing=false;renderCharacter();return}
  if(e.target.id==="save-character-config"){state.characters[state.character]=state.characterConfigDraft;state.characterConfigDraft=null;state.baseEditing=false;persist();renderAll();return}
- if(e.target.id==="delete-character"&&confirm("確定刪除角色「"+characterName(state.character)+"」？角色配裝與最佳化設定會刪除，驅動盤庫存及歷史紀錄會保留。")){delete state.characters[state.character];delete state.assignments[state.character];delete state.optimizer[state.character];state.character=Object.keys(state.characters)[0]||"wan";persist();renderAll();return}
+ if(e.target.id==="delete-character"&&!BUILTIN_CHARACTER_IDS.has(state.character)&&confirm("確定刪除角色「"+characterName(state.character)+"」？角色配裝與最佳化設定會刪除，驅動盤庫存及歷史紀錄會保留。")){delete state.characters[state.character];delete state.assignments[state.character];delete state.optimizer[state.character];state.character=Object.keys(state.characters)[0]||"wan";persist();renderAll();return}
  if(e.target.hasAttribute("data-picker-close")){state.discPicker.slot=null;renderCharacter();return}
  const add=e.target.dataset.addSlot,change=e.target.dataset.changeSlot,remove=e.target.dataset.removeSlot,pick=e.target.dataset.pickDisc;
  if(add){state.discPicker={slot:Number(add),set:"all",main:"all",subs:[],expanded:null};renderCharacter();requestAnimationFrame(()=>$("#character-panel .disc-picker")?.scrollIntoView({behavior:"smooth",block:"start"}));return}
