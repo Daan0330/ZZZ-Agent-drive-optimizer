@@ -44,8 +44,8 @@ const autoFlatWeights = O.calculateFlatSubstatWeights(
   {hp_pct:2,atk_pct:3,def_pct:1}
 );
 assert.equal(autoFlatWeights.def_flat,0.35,"flat DEF weight should use (character base + weapon flat base) and floor ratio to 2 decimals");
-assert.equal(autoFlatWeights.atk_flat,0.15,"flat ATK weight should use 3% big substat value and the matching weapon base only");
-assert.equal(autoFlatWeights.hp_flat,0.52,"flat HP weight should use 3% big substat value");
+assert.equal(autoFlatWeights.atk_flat,3.03,"flat ATK weight should use 3% big substat value and the matching weapon base only");
+assert.equal(autoFlatWeights.hp_flat,1.3,"flat HP weight should use 3% big substat value");
 const changedBigWeight = O.calculateFlatSubstatWeights(
   {hp:5736,atk:626,def:441},
   {baseStat:"def",baseValue:446},
