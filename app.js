@@ -190,12 +190,12 @@ async function importScannerFile(file){
   "與現有庫存完全相同（略過）："+duplicateExisting+" 筆",
   "Scanner 檔案內重複（略過）："+duplicateInFile+" 筆",
   "格式錯誤（略過）："+result.errors.length+" 筆",
-  result.partial?"\\n注意：這是 Scanner 的 partial 部分掃描檔，只會新增掃描到的驅動盤，不會刪除網站中未出現在本次掃描的資料。":"",
-  "\\n比對條件：套裝、位置、主屬性，以及四項副屬性的種類、數值與排列順序。Scanner 序號不參與比對。",
-  "\\n匯入只新增缺少的驅動盤，不會覆蓋或刪除既有資料，也不會改動角色配裝、最佳化設定或歷史紀錄。",
-  result.errors.length?"\\n格式錯誤原因（最多顯示 8 筆）：\\n"+result.errors.slice(0,8).join("\\n"):""
- ].filter(Boolean).join("\\n");
- if(!confirm(preview+"\\n\\n確定執行同步？"))return;
+  result.partial?"\n注意：這是 Scanner 的 partial 部分掃描檔，只會新增掃描到的驅動盤，不會刪除網站中未出現在本次掃描的資料。":"",
+  "\n比對條件：套裝、位置、主屬性，以及四項副屬性的種類、數值與排列順序。Scanner 序號不參與比對。",
+  "\n匯入只新增缺少的驅動盤，不會覆蓋或刪除既有資料，也不會改動角色配裝、最佳化設定或歷史紀錄。",
+  result.errors.length?"\n格式錯誤原因（最多顯示 8 筆）：\n"+result.errors.slice(0,8).join("\n"):""
+ ].filter(Boolean).join("\n");
+ if(!confirm(preview+"\n\n確定執行同步？"))return;
  if(newDiscs.length){
   state.discs=[...newDiscs,...state.discs];
   await persist();
