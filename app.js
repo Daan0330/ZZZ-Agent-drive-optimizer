@@ -14,6 +14,9 @@ const WEAPON_BONUS_KEYS=["hp_pct","atk_pct","def_pct","ap_flat","cr_pct","cd_pct
 const DEFAULT_CHARACTER_DATA=character=>{
  if(character==="wan")return {name:"挽晝",special:true,base:{hp:"5736",atk:"626",def:"441",ap:"77",cr:"33.8",cd:"50"},weapon:{baseStat:"def",baseValue:"446",hp_pct:"",atk_pct:"",def_pct:"48",ap_flat:"",cr_pct:"",cd_pct:""}};
  if(character==="dan")return {name:"蕾米埃爾·丹",special:false,base:{hp:"7482",atk:"823",def:"600",ap:"170",cr:"5",cd:"50"},weapon:{baseStat:"atk",baseValue:"743",hp_pct:"",atk_pct:"36",def_pct:"",ap_flat:"",cr_pct:"",cd_pct:""}};
+ if(character==="miyabi")return {name:"星見雅",special:false,base:{hp:"7673",atk:"880",def:"606",ap:"238",cr:"5",cd:"50"},weapon:{baseStat:"atk",baseValue:"743",hp_pct:"",atk_pct:"",def_pct:"",ap_flat:"",cr_pct:"24",cd_pct:""}};
+ if(character==="shunguang")return {name:"葉瞬光",special:false,base:{hp:"7673",atk:"938",def:"606",ap:"93",cr:"19.4",cd:"50"},weapon:{baseStat:"atk",baseValue:"743",hp_pct:"",atk_pct:"",def_pct:"",ap_flat:"",cr_pct:"",cd_pct:"48"}};
+ if(character==="yixuan")return {name:"儀玄",special:false,base:{hp:"8373",atk:"872",def:"441",ap:"90",cr:"19.4",cd:"50"},weapon:{baseStat:"atk",baseValue:"743",hp_pct:"30",atk_pct:"",def_pct:"",ap_flat:"",cr_pct:"",cd_pct:""}};
  return {name:"",special:false,base:{hp:"",atk:"",def:"",ap:"",cr:"",cd:""},weapon:{baseStat:"atk",baseValue:"",hp_pct:"",atk_pct:"",def_pct:"",ap_flat:"",cr_pct:"",cd_pct:""}};
 };
 const isLegacyDanDefault=data=>!!data&&data.base?.hp==="5736"&&data.base?.atk==="1369"&&data.base?.def==="887"&&data.base?.ap==="77"&&data.base?.cr==="33.8"&&data.base?.cd==="50"&&data.weapon?.atk_pct==="36"&&["hp_pct","def_pct","ap_flat","cr_pct","cd_pct"].every(k=>data.weapon?.[k]==="");
@@ -30,27 +33,47 @@ const DEFAULT_OPTIMIZER_CONFIG=character=>({
 });
 function migrateWanTwoPieceDefaults(config){const previous=["炎獄重金屬","啄木鳥電音","棘刺玫瑰"];const current=config?.twoPieceSets;if(Array.isArray(current)&&current.length===previous.length&&previous.every(set=>current.includes(set)))config.twoPieceSets=["棘刺玫瑰","啄木鳥電音"];}
 let optimizerCancelRequested=false;
-const state={setPickerDraft:null,discs:[],assignments:{wan:{},dan:{}},characters:{wan:DEFAULT_CHARACTER_DATA("wan"),dan:DEFAULT_CHARACTER_DATA("dan")},baseEditing:false,characterConfigOpen:false,characterConfigDraft:null,discPicker:{slot:null,set:"all",main:"all",subs:[],expanded:null},optimizer:{wan:DEFAULT_OPTIMIZER_CONFIG("wan"),dan:DEFAULT_OPTIMIZER_CONFIG("dan")},optimizerMode:"wan",optimizerCharacter:"dan",history:[],optimizerResults:null,editing:null,character:"wan"};
+const state={setPickerDraft:null,discs:[],assignments:{wan:{},dan:{},miyabi:{},shunguang:{},yixuan:{}},characters:{wan:DEFAULT_CHARACTER_DATA("wan"),dan:DEFAULT_CHARACTER_DATA("dan"),miyabi:DEFAULT_CHARACTER_DATA("miyabi"),shunguang:DEFAULT_CHARACTER_DATA("shunguang"),yixuan:DEFAULT_CHARACTER_DATA("yixuan")},baseEditing:false,characterConfigOpen:false,characterConfigDraft:null,discPicker:{slot:null,set:"all",main:"all",subs:[],expanded:null},optimizer:{wan:DEFAULT_OPTIMIZER_CONFIG("wan"),dan:DEFAULT_OPTIMIZER_CONFIG("dan")},optimizerMode:"wan",optimizerCharacter:"dan",history:[],optimizerResults:null,editing:null,character:"wan"};
 const characterName=id=>state.characters[id]?.name||id;
+const CHARACTER_AVATARS={wan:"https://i.gachabase.net/0zgIg-I_MQppkeCMaQO3OuJOSn_lB8Ax7EGrIoiAgs8/q%3A50/f%3Awebp/plain/zzz/assets/6b0c232fce010491568399344ca5804b.png",dan:"https://i.gachabase.net/HDpsgwMQAABcbnwdg-hno-gjQ_ExE08ud1ngMMNOAy8/q%3A50/f%3Awebp/plain/zzz/assets/3133a8a3d5acc5b3c48d95b915c0001a.png",miyabi:"https://i.gachabase.net/XBDuJeZDhzJD2tWGFsGAlricmhLvKty7klGjNkxCBAw/q%3A50/f%3Awebp/plain/zzz/assets/c7e5b81f7ae13cfa527167bd2c14733d.png",shunguang:"https://i.gachabase.net/3yFUJ7V6gDQLjMkHhdB6kyIUQcD65IVoERjeG0i_crU/q%3A50/f%3Awebp/plain/zzz/assets/30f45ba4bed50cb0c26ec3039d62ea5b.png",yixuan:"https://i.gachabase.net/HIzTIkgf_bsJRSUkzScLr8E9Aid2NN_3w-xLizM7sV8/q%3A50/f%3Awebp/plain/zzz/assets/865c82ed5bc51effaea85d62f6e39040.png"};
+
 const numericWeapon=weapon=>Object.fromEntries(Object.entries(weapon||{}).map(([k,v])=>[k,k==="baseStat"?v:Number(v||0)]));
 const $=s=>document.querySelector(s);
 const dbPromise=new Promise((resolve,reject)=>{const req=indexedDB.open("zzz-drive-optimizer",1);req.onupgradeneeded=()=>req.result.createObjectStore("data");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)});
 function applySavedData(saved){
  if(!saved)return;
  state.discs=saved.discs||[];
+ const savedCharacters={...(saved.characters||{})};
+ const savedAssignments={...(saved.assignments||{})};
+ const savedOptimizer={...(saved.optimizer||{})};
+ const savedHistory=Array.isArray(saved.history)?saved.history:[];
+ const presetCharacters=["miyabi","shunguang","yixuan"];
+ for(const presetId of presetCharacters){
+  if(savedCharacters[presetId])continue;
+  const presetName=DEFAULT_CHARACTER_DATA(presetId).name;
+  const matches=Object.keys(savedCharacters).filter(id=>id.startsWith("custom-")&&String(savedCharacters[id]?.name||"").trim()===presetName);
+  if(matches.length===1){
+   const oldId=matches[0];
+   savedCharacters[presetId]=savedCharacters[oldId];
+   delete savedCharacters[oldId];
+   if(savedAssignments[oldId]){savedAssignments[presetId]=savedAssignments[oldId];delete savedAssignments[oldId];}
+   if(savedOptimizer[oldId]){savedOptimizer[presetId]=savedOptimizer[oldId];delete savedOptimizer[oldId];}
+   for(const item of savedHistory)if(item.character===oldId)item.character=presetId;
+  }
+ }
  state.characters={};
- for(const id of ["wan","dan",...Object.keys(saved.characters||{}).filter(k=>!["wan","dan"].includes(k))]){
-  const defaults=DEFAULT_CHARACTER_DATA(id),old=saved.characters?.[id]||{};
+ for(const id of ["wan","dan","miyabi","shunguang","yixuan",...Object.keys(savedCharacters).filter(k=>!["wan","dan","miyabi","shunguang","yixuan"].includes(k))]){
+  const defaults=DEFAULT_CHARACTER_DATA(id),old=savedCharacters[id]||{};
   state.characters[id]={...defaults,...old,name:old.name||defaults.name,base:{...defaults.base,...(old.base||{})},weapon:{...defaults.weapon,...(old.weapon||{})}};
  }
  migrateWanWeaponBase(state.characters.wan);
  if(isLegacyWanDefault(saved.characters?.wan))state.characters.wan=DEFAULT_CHARACTER_DATA("wan");
  if(isLegacyDanDefault(saved.characters?.dan))state.characters.dan=DEFAULT_CHARACTER_DATA("dan");
  state.assignments={};
- for(const id of Object.keys(state.characters))state.assignments[id]={...(saved.assignments?.[id]||{})};
+ for(const id of Object.keys(state.characters))state.assignments[id]={...(savedAssignments[id]||{})};
  state.optimizer={};
  for(const id of Object.keys(state.characters)){
-  const old=saved.optimizer?.[id]||{};
+  const old=savedOptimizer[id]||{};
   state.optimizer[id]={...DEFAULT_OPTIMIZER_CONFIG(id),...old};
   delete state.optimizer[id].weightProfileId;delete state.optimizer[id].weightProfileName;
   if(id==="wan")migrateWanTwoPieceDefaults(state.optimizer[id]);
@@ -58,7 +81,7 @@ function applySavedData(saved){
   const constraints=state.optimizer[id].constraints||{};
   state.optimizer[id].constraints=Object.fromEntries(PANEL_STATS.map(([key])=>[key,{enabled:!!constraints[key]?.enabled,min:constraints[key]?.min??"",max:constraints[key]?.max??""}]));
  }
- state.history=Array.isArray(saved.history)?saved.history:[];
+ state.history=savedHistory;
  if(!state.characters[state.character])state.character="wan";
  if(!state.characters[state.optimizerCharacter])state.optimizerCharacter=Object.keys(state.characters).find(id=>id!=="wan")||"wan";
 }
@@ -317,7 +340,7 @@ function renderCharacter(){
  let preview='<p class="muted">請先指派完整六件驅動盤，並確認角色基礎面板與武器加成。</p>';
  if(ready){const result=window.ZZZOptimizer.calculatePanel(state.character,Object.fromEntries(Object.entries(saved.base).map(([k,v])=>[k,Number(v)])),numericWeapon(saved.weapon),discs);preview=result.ok?'<div class="stat-results">'+Object.entries({hp:"生命值",atk:"攻擊力",def:"防禦力",cr:"暴擊率",cd:"暴擊傷害",ap:"異常精通"}).map(([k,label])=>'<div><span>'+label+'</span><strong>'+formatPanelStat(k,result.panel[k])+'</strong></div>').join("")+'</div><h4 class="config-subtitle">驅動盤額外屬性（不含角色／武器基礎值）</h4><div class="stat-results">'+Object.entries({pen_ratio:"穿透率",dmg_phys:"物理傷害",dmg_fire:"火傷",dmg_ice:"冰傷",dmg_elec:"電傷",dmg_ether:"以太傷害",dmg_wind:"風傷",am_pct:"異常掌控",er_pct:"能量自動回復",impact_pct:"衝擊力"}).filter(([k])=>Number(result.discExtras[k])>0).map(([k,label])=>'<div><span>'+label+'</span><strong>+'+result.discExtras[k]+'%</strong></div>').join("")+'</div>':'<p class="validation">'+esc(result.reason)+'</p>'}
  const configContent=state.characterConfigOpen?'<div class="character-config-content">'+(state.baseEditing?'<label class="stat-field">角色名稱<input type="text" data-character-name value="'+esc(cfg.name||"")+'" maxlength="40"></label>':'')+'<h4 class="config-subtitle">角色基礎面板</h4><div class="base-stats">'+fields+'</div><h4 class="config-subtitle">武器面板</h4><p class="muted">武器基礎屬性與額外加成分開設定。</p>'+weaponEditor+(state.baseEditing?'<div class="character-config-actions"><button type="button" id="cancel-character-config" class="secondary">取消</button><button type="button" id="save-character-config" class="primary">儲存</button></div>':'<button type="button" id="edit-character-config" class="secondary full-button">修改</button>')+'</div>':'';
- $("#character-switch").innerHTML='<div class="character-switch-toolbar"><label class="character-search-wrap"><span aria-hidden="true">⌕</span><input id="character-search" type="search" placeholder="搜尋角色名稱" aria-label="搜尋角色名稱"></label><span class="character-count">'+Object.keys(state.characters).length+' 位角色</span></div><div class="character-list" id="character-list">'+Object.entries(state.characters).map(([id,ch])=>'<button type="button" class="character '+(id===state.character?"active":"")+'" data-character="'+esc(id)+'" data-character-name="'+esc(ch.name.toLowerCase())+'" aria-pressed="'+(id===state.character?"true":"false")+'" title="'+esc(ch.name)+'"><span class="character-avatar" aria-hidden="true">'+esc(Array.from(ch.name||"?")[0])+'</span><span class="character-label">'+esc(ch.name)+'</span></button>').join("")+'<button type="button" class="character add-character" id="add-character"><span class="character-avatar" aria-hidden="true">＋</span><span class="character-label">新增角色</span></button></div>';
+ $("#character-switch").innerHTML='<div class="character-switch-toolbar"><label class="character-search-wrap"><span aria-hidden="true">⌕</span><input id="character-search" type="search" placeholder="搜尋角色名稱" aria-label="搜尋角色名稱"></label><span class="character-count">'+Object.keys(state.characters).length+' 位角色</span></div><div class="character-list" id="character-list">'+Object.entries(state.characters).map(([id,ch])=>'<button type="button" class="character '+(id===state.character?"active":"")+'" data-character="'+esc(id)+'" data-character-name="'+esc(ch.name.toLowerCase())+'" aria-pressed="'+(id===state.character?"true":"false")+'" title="'+esc(ch.name)+'"><span class="character-avatar" aria-hidden="true">'+(CHARACTER_AVATARS[id]?'<img src="'+CHARACTER_AVATARS[id]+'" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden>'+esc(Array.from(ch.name||"?")[0])+'</span>':esc(Array.from(ch.name||"?")[0]))+'</span><span class="character-label">'+esc(ch.name)+'</span></button>').join("")+'<button type="button" class="character add-character" id="add-character"><span class="character-avatar" aria-hidden="true">＋</span><span class="character-label">新增角色</span></button></div>';
  const equippedSets=Object.values(assigned).map(id=>state.discs.find(x=>x.id===id)).filter(Boolean).reduce((acc,d)=>{acc[d.set]=(acc[d.set]||0)+1;return acc;},{});
  const loadoutSetSummary=Object.entries(equippedSets).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"zh-Hant")).map(([name])=>name).join(" × ")||"尚未指派驅動盤";
  const equippedCount=Object.values(assigned).filter(Boolean).length;
