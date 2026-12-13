@@ -16,7 +16,7 @@ const DEFAULT_CHARACTER_DATA=character=>{
  if(character==="dan")return {name:"蕾米埃爾·丹",special:false,base:{hp:"7482",atk:"823",def:"600",ap:"170",cr:"5",cd:"50"},weapon:{baseStat:"atk",baseValue:"743",hp_pct:"",atk_pct:"36",def_pct:"",ap_flat:"",cr_pct:"",cd_pct:""}};
  if(character==="miyabi")return {name:"星見雅",special:false,base:{hp:"7673",atk:"880",def:"606",ap:"238",cr:"5",cd:"50"},weapon:{baseStat:"atk",baseValue:"743",hp_pct:"",atk_pct:"",def_pct:"",ap_flat:"",cr_pct:"24",cd_pct:""}};
  if(character==="shunguang")return {name:"葉瞬光",special:false,base:{hp:"7673",atk:"938",def:"606",ap:"93",cr:"19.4",cd:"50"},weapon:{baseStat:"atk",baseValue:"743",hp_pct:"",atk_pct:"",def_pct:"",ap_flat:"",cr_pct:"",cd_pct:"48"}};
- if(character==="yixuan")return {name:"儀玄",special:false,base:{hp:"8373",atk:"872",def:"441",ap:"90",cr:"19.4",cd:"50"},weapon:{baseStat:"hp",baseValue:"743",hp_pct:"30",atk_pct:"",def_pct:"",ap_flat:"",cr_pct:"",cd_pct:""}};
+ if(character==="yixuan")return {name:"儀玄",special:false,base:{hp:"8373",atk:"872",def:"441",ap:"90",cr:"19.4",cd:"50"},weapon:{baseStat:"atk",baseValue:"743",hp_pct:"30",atk_pct:"",def_pct:"",ap_flat:"",cr_pct:"",cd_pct:""}};
  return {name:"",special:false,base:{hp:"",atk:"",def:"",ap:"",cr:"",cd:""},weapon:{baseStat:"atk",baseValue:"",hp_pct:"",atk_pct:"",def_pct:"",ap_flat:"",cr_pct:"",cd_pct:""}};
 };
 const isLegacyDanDefault=data=>!!data&&data.base?.hp==="5736"&&data.base?.atk==="1369"&&data.base?.def==="887"&&data.base?.ap==="77"&&data.base?.cr==="33.8"&&data.base?.cd==="50"&&data.weapon?.atk_pct==="36"&&["hp_pct","def_pct","ap_flat","cr_pct","cd_pct"].every(k=>data.weapon?.[k]==="");
