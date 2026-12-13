@@ -336,3 +336,10 @@
 #set-picker-dialog .set-picker-dialog-footer button{min-height:42px;padding:8px 13px;white-space:nowrap}
 #set-picker-dialog .set-picker-footer-spacer{flex:1}
 @media(max-width:380px){#set-picker-dialog .set-picker-dialog-content{padding:12px}#set-picker-dialog .set-modal-options{gap:2px 7px}#set-picker-dialog .set-modal-option{font-size:13px;gap:6px}#set-picker-dialog .set-picker-dialog-footer{gap:6px}#set-picker-dialog .set-picker-dialog-footer button{padding:7px 9px;font-size:13px}}
+
+
+/* Rebalance optimizer sections after removing explanatory copy */
+#optimizer-panel .optimizer-set-section .set-picker-grid{margin-top:12px}
+#optimizer-panel .optimizer-main-filter-section .main-filter-list{margin-top:12px}
+#optimizer-panel .optimizer-constraint-section .constraint-row:first-of-type{margin-top:12px}
+#optimizer-panel .optimizer-weight-section .weight-grid{margin-top:12px}
