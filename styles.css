@@ -512,3 +512,6 @@
 .character-list .character-avatar span{display:grid;place-items:center;width:100%;height:100%}
 .character-list .character-avatar [hidden]{display:none}
 @media(min-width:600px){.character-list .character-avatar{width:44px;height:44px}}
+
+/* Automatically calculated flat substat weights are displayed as read-only values. */
+#optimizer-panel .weight-row input[type=number][readonly]{background:var(--surface2);color:var(--muted);border-style:dashed;cursor:not-allowed;}
