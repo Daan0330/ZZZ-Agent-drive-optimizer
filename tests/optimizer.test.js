@@ -52,6 +52,28 @@ const changedBigWeight = O.calculateFlatSubstatWeights(
   {hp_pct:2,atk_pct:3,def_pct:2}
 );
 assert.equal(changedBigWeight.def_flat,0.70,"flat weight should scale immediately with big-stat weight");
+
+assert.equal(O.calculateFlatSubstatWeights(
+  {hp:8373,atk:872,def:441},
+  {baseStat:"atk",baseValue:743},
+  {hp_pct:0.8,atk_pct:1,def_pct:1}
+).hp_flat,0.352,"Yixuan HP flat weight should be exactly 0.352, without floating-point display artifacts");
+
+// Verify all configured character bases and weapon-base matching rules.
+const characterWeightCases = [
+  {name:"Wan",base:{hp:5736,atk:626,def:441},weapon:{baseStat:"def",baseValue:446},expected:{hp_flat:0.65,atk_flat:1.01,def_flat:0.35}},
+  {name:"Dan",base:{hp:7482,atk:823,def:600},weapon:{baseStat:"atk",baseValue:743},expected:{hp_flat:0.49,atk_flat:0.40,def_flat:0.52}},
+  {name:"Miyabi",base:{hp:7673,atk:880,def:606},weapon:{baseStat:"atk",baseValue:743},expected:{hp_flat:0.48,atk_flat:0.39,def_flat:0.51}},
+  {name:"Shunguang",base:{hp:7673,atk:938,def:606},weapon:{baseStat:"atk",baseValue:743},expected:{hp_flat:0.48,atk_flat:0.37,def_flat:0.51}},
+  {name:"Yixuan",base:{hp:8373,atk:872,def:441},weapon:{baseStat:"atk",baseValue:743},expected:{hp_flat:0.44,atk_flat:0.39,def_flat:0.70}}
+];
+for (const characterCase of characterWeightCases) {
+  const actual = O.calculateFlatSubstatWeights(characterCase.base,characterCase.weapon,{hp_pct:1,atk_pct:1,def_pct:1});
+  for (const [stat,expected] of Object.entries(characterCase.expected)) {
+    assert.equal(actual[stat],expected,characterCase.name+" "+stat+" conversion should match the character and matching weapon base");
+  }
+}
+
 assert.equal(O.roundHalfUp(2733.49),2733);
 assert.equal(O.roundHalfUp(2733.50),2734);
 assert.equal(O.ceilPanelStat(2703.01),2704,"HP must always round fractional values up");
