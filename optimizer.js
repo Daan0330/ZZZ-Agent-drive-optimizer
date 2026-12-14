@@ -405,7 +405,9 @@
       const ratio = denominator > 0 && Number.isFinite(denominator)
         ? Math.floor((pair.roll / denominator) * 100) / 100
         : 0;
-      result[pair.flat] = ratio * (Number(weights?.[pair.percent]) || 0);
+      // Normalize binary floating-point artifacts without limiting the
+      // meaningful precision of user-entered weights.
+      result[pair.flat] = Number((ratio * (Number(weights?.[pair.percent]) || 0)).toFixed(10));
     }
     return result;
   }
