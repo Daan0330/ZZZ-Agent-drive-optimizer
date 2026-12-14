@@ -390,9 +390,29 @@
     return {ok:true,results,examined,passed,pairCount:pairs.length,candidateStats,reason:results.length?"":"沒有符合套裝組合與硬性條件的配裝"};
   }
 
+  function calculateFlatSubstatWeights(base, weapon, weights) {
+    const pairs = [
+      { flat: "atk_flat", percent: "atk_pct", stat: "atk", roll: 19, rate: 0.03 },
+      { flat: "hp_flat", percent: "hp_pct", stat: "hp", roll: 112, rate: 0.03 },
+      { flat: "def_flat", percent: "def_pct", stat: "def", roll: 15, rate: 0.048 }
+    ];
+    const result = { ...(weights || {}) };
+    for (const pair of pairs) {
+      const characterBase = Number(base?.[pair.stat]);
+      const weaponBase = weapon?.baseStat === pair.stat ? Number(weapon?.baseValue) : 0;
+      const totalBase = characterBase + (Number.isFinite(weaponBase) ? weaponBase : 0);
+      const denominator = totalBase * pair.rate;
+      const ratio = denominator > 0 && Number.isFinite(denominator)
+        ? Math.floor((pair.roll / denominator) * 100) / 100
+        : 0;
+      result[pair.flat] = ratio * (Number(weights?.[pair.percent]) || 0);
+    }
+    return result;
+  }
+
   root.ZZZOptimizer = Object.freeze({
     SET_EFFECTS, MAIN_STATS, SUBSTAT_VALUES, STAT_ALIASES, canonicalStatId, validateBuild, countSets, getSetBonuses, formatSetBonuses,
-    getDiscTotals, calculatePanel, buildSetPairs, scoreBuild, compareScoredBuilds, passesConstraints, optimize, optimizeAsync,
+    getDiscTotals, calculatePanel, buildSetPairs, scoreBuild, compareScoredBuilds, passesConstraints, optimize, optimizeAsync, calculateFlatSubstatWeights,
     roundHalfUp, roundPanelStat, ceilPanelStat, floorPanelStat
   });
 })(window);
