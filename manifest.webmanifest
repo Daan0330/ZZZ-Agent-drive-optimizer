@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "ZZZ 驅動盤最佳化器",
-  "short_name": "ZZZ 驅動盤",
+  "name": "驅動盤最佳化",
+  "short_name": "驅動盤最佳化",
   "description": "絕區零驅動盤管理與配裝最佳化工具",
   "lang": "zh-Hant",
   "start_url": "./",
