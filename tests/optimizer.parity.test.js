@@ -20,7 +20,7 @@ const SUB_IDS = ["hp_flat", "atk_flat", "def_flat", "hp_pct", "atk_pct", "def_pc
 const ALIAS = { cr_pct: "cr", cd_pct: "cd", ap_flat: "ap", pen_flat: "pen" };
 const SETS = ["星之碑", "棘刺玫瑰", "啄木鳥電音", "折枝劍歌"];
 const WEIGHT_VALUES = [0, 0.5, 1, 1.5, 2, 0.35, 1.3, 3.03];
-const CONSTRAINT_STATS = ["hp", "atk", "def", "cr", "cd", "ap", "am_pct", "pen_ratio", "er_pct"];
+const CONSTRAINT_STATS = ["hp", "atk", "def", "cr", "cd", "ap", "am_pct", "pen_ratio", "pen_flat", "er_pct"];
 
 function makeGenerator(rand) {
   const int = (lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
@@ -167,6 +167,29 @@ function run() {
 }
 
 const cases = run();
+
+// Regression: flat penetration (pen_flat) substats must reach the totals, the
+// exposed disc extras and the constraint check, not only the heuristic score.
+{
+  const slots = { 1: "hp_flat", 2: "atk_flat", 3: "def_flat", 4: "hp_pct", 5: "atk_pct", 6: "def_pct" };
+  const discs = [1, 2, 3, 4, 5, 6].map(slot => ({
+    id: "pen-" + slot, slot, set: slot <= 4 ? "星之碑" : "棘刺玫瑰", main: slots[slot],
+    subs: [{ id: "cr", count: 1 }, { id: "cd", count: 1 }, { id: "ap", count: 1 }, { id: "pen", count: 1 }]
+  }));
+  // each disc: pen substat with 1 extra roll = 2 rolls x 9 = 18; six discs = 108
+  assert.equal(O.getDiscTotals(discs).pen_flat, 108, "pen_flat substats must be summed");
+  const panel = O.calculatePanel("dan", { hp: 10000, atk: 1000, def: 800, ap: 100, cr: 5, cd: 50 }, {}, discs);
+  assert.equal(panel.discExtras.pen_flat, 108, "pen_flat must be exposed as a disc extra");
+  const input = {
+    discs, character: "dan", base: { hp: 10000, atk: 1000, def: 800, ap: 100, cr: 5, cd: 50 }, weapon: {},
+    fourPieceSets: ["星之碑"], twoPieceSets: ["棘刺玫瑰"], weights: { cr_pct: 1 }, enabledStats: ["cr_pct"],
+    constraints: { pen_flat: { enabled: true, min: 108 } }
+  };
+  assert.equal(O.optimize(input).results.length, 1, "pen_flat minimum that is met must pass");
+  input.constraints.pen_flat.min = 109;
+  assert.equal(O.optimize(input).results.length, 0, "pen_flat minimum that is not met must reject");
+}
+
 console.log("optimizer parity tests passed (" + cases.length + " randomized cases)");
 
 (async () => {
