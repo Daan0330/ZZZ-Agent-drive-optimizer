@@ -200,8 +200,11 @@ assert.equal(O.validateBuild([...uiAliasBuild.slice(0,3),aliasMainConflict,...ui
 // Candidate pre-filtering: slots 1-3 require an effective substat;
 // slots 4-6 are deliberately left untouched.
 function candidateDisc(slot, id, subIds, set) {
-  return {id,slot,set,main:slot===1?"hp_flat":slot===2?"atk_flat":slot===3?"def_flat":slot===4?"hp_pct":slot===5?"atk_pct":"def_pct",
-    subs:subIds.map(stat=>({id:stat,count:0}))};
+  const main=slot===1?"hp_flat":slot===2?"atk_flat":slot===3?"def_flat":slot===4?"hp_pct":slot===5?"atk_pct":"def_pct";
+  // Discs are validated once up front, so fixtures must be legal: four distinct
+  // substats (never equal to the main stat) with 4-5 total rolls. pen_flat is a
+  // neutral filler that no constraint or weight in these tests treats as effective.
+  return {id,slot,set,main,subs:subIds.map(stat=>({id:stat===main?"pen_flat":stat,count:1}))};
 }
 const filterInventory=[];
 for(let slot=1;slot<=6;slot++){
@@ -239,7 +242,7 @@ const generalCrFilter=O.optimize({
   constraints:{cr:{enabled:true,min:128}}
 });
 assert.equal(generalCrFilter.candidateStats[1].after,1,"general CR target must not treat CD as an effective CR substat");
-const wanInventory=filterInventory.map(d=>({...d,subs:d.subs.map(s=>({...s,id:"cd_pct"}))}));
+const wanInventory=filterInventory.map(d=>({...d,subs:d.subs.map((s,i)=>({...s,id:i===0?"cd_pct":s.id}))}));
 const wanCrFilter=O.optimize({
   discs:wanInventory,character:"wan",
   base:{hp:10000,atk:1000,def:800,ap:100,cr:128,cd:50},weapon:{},
@@ -260,6 +263,7 @@ const wanWeightedCrFilter=O.optimize({
 assert.equal(wanWeightedCrFilter.candidateStats[1].after,2,"Wan's CD conversion should apply when CR is enabled as a ranking target even without a CR minimum constraint");
 
 console.log("optimizer core tests passed");
+require("./optimizer.parity.test.js");
 
 (async()=>{
   const asyncResult=await O.optimizeAsync({

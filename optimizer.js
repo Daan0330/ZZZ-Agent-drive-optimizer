@@ -182,8 +182,12 @@
     return { score, tie, byStat };
   }
 
+  // Scores that differ only by floating-point noise are treated as ties so the
+  // tie-break (roll counts, then stable id) decides, independent of summation order.
+  const SCORE_EPS = 1e-9;
   function compareScoredBuilds(a,b,weightOrder) {
-    if (a.score !== b.score) return b.score - a.score;
+    const diff = b.score - a.score;
+    if (Math.abs(diff) > SCORE_EPS) return diff;
     for (const id of weightOrder) {
       const diff = (b.tie[id]||0) - (a.tie[id]||0);
       if (diff) return diff;
@@ -240,154 +244,262 @@
     return { bySlot, candidateStats };
   }
 
-  function optimize(input) {
-    const {discs,character,base,weapon,fourPieceSets,twoPieceSets,weights={},enabledStats=Object.keys(weights),constraints={},mainStatFilters={},excludedDiscIds=[],topN=10}=input||{};
-    if (!Array.isArray(discs)||!base||!weapon) return {ok:false,reason:"缺少必要輸入資料",results:[]};
-    const pairs=buildSetPairs(fourPieceSets||[],twoPieceSets||[]);
-    if (!pairs.length) return {ok:false,reason:"請選擇不同的四件套與兩件套",results:[]};
-    const excluded=new Set(excludedDiscIds),pool=discs.filter(d=>!excluded.has(d.id));
-    const effectiveSubstats=getEffectiveSubstatIds(character,enabledStats,weights,constraints);
-    const {bySlot,candidateStats}=buildCandidatePools(pool,mainStatFilters,effectiveSubstats);
-    if([1,2,3,4,5,6].some(slot=>!bySlot[slot].length)) return {ok:false,reason:"篩選後可用庫存缺少至少一個位置的驅動盤",results:[],candidateStats};
-    const weightMap={}; for(const id of enabledStats) weightMap[canonicalStatId(id)]=Number(weights[id]??weights[canonicalStatId(id)]??0);
-    const weightOrder=[...new Set(enabledStats.map(canonicalStatId))].sort((a,b)=>{const wa=weightMap[a]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===a)]??0;const wb=weightMap[b]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===b)]??0;return wb-wa||a.localeCompare(b)});
-    const limit=Math.max(1,Number(topN)||10),global=[]; let examined=0,passed=0;
-    for(const pair of pairs){
-      // Build slot-local candidates once per set pair. This avoids scanning every
-      // inventory item at every DFS level when the inventory contains many sets.
-      const candidates={},hasFour={},hasTwo={},suffixFour={},suffixTwo={};
-      let possibleFourSlots=0,possibleTwoSlots=0,possibleAnySlots=0;
-      for(let slot=1;slot<=6;slot++){
-        candidates[slot]=bySlot[slot].filter(d=>d.set===pair.fourPiece||d.set===pair.twoPiece);
-        hasFour[slot]=candidates[slot].some(d=>d.set===pair.fourPiece);
-        hasTwo[slot]=candidates[slot].some(d=>d.set===pair.twoPiece);
-        if(hasFour[slot])possibleFourSlots++;
-        if(hasTwo[slot])possibleTwoSlots++;
-        if(hasFour[slot]||hasTwo[slot])possibleAnySlots++;
-      }
-      // Precompute suffix feasibility once; DFS no longer rescans candidate
-      // arrays at every node just to count which future slots can hold a set.
-      suffixFour[7]=0;suffixTwo[7]=0;
-      for(let slot=6;slot>=1;slot--){
-        suffixFour[slot]=suffixFour[slot+1]+(hasFour[slot]?1:0);
-        suffixTwo[slot]=suffixTwo[slot+1]+(hasTwo[slot]?1:0);
-      }
-      // A valid build needs four distinct slots available to the 4pc set
-      // and two distinct slots available to the 2pc set.
-      if(possibleFourSlots<4||possibleTwoSlots<2||possibleAnySlots<6)continue;
-      const pairTop=[],selected=[];
-      const visit=(slot,fourCount,twoCount)=>{
-        const remaining=7-slot;
-        if(fourCount>4||twoCount>2||fourCount+remaining<4||twoCount+remaining<2)return;
-        if(slot<=6&&(fourCount+suffixFour[slot]<4||twoCount+suffixTwo[slot]<2))return;
-        if(slot===7){
-          if(fourCount!==4||twoCount!==2)return;
-          examined++;
-          if(!validateBuild(selected).ok)return;
-          const result=calculatePanel(character,base,weapon,selected);
-          if(!result.ok||!passesConstraints({...result.panel,...result.discExtras},constraints))return;
-          passed++;
-          const scored=scoreBuild(selected,weightMap);
-          const item={stableId:selected.map(d=>String(d.id)).sort().join("|"),score:scored.score,tie:scored.tie,scoreBreakdown:scored.byStat,panel:result.panel,discs:selected.slice(),setPair:{...pair},discTotals:result.discTotals,setBonuses:result.setBonuses};
-          pairTop.push(item);pairTop.sort((a,b)=>compareScoredBuilds(a,b,weightOrder));if(pairTop.length>limit)pairTop.pop();
-          return;
-        }
-        for(const d of candidates[slot]){
-          const f=fourCount+(d.set===pair.fourPiece?1:0),t=twoCount+(d.set===pair.twoPiece?1:0);
-          if(f>4||t>2)continue;
-          selected.push(d);visit(slot+1,f,t);selected.pop();
-        }
-      };
-      visit(1,0,0);global.push(...pairTop);
-    }
-    global.sort((a,b)=>compareScoredBuilds(a,b,weightOrder));
-    const results=[],seen=new Set();
-    for(const item of global){if(seen.has(item.stableId))continue;seen.add(item.stableId);results.push(item);if(results.length>=limit)break;}
-    return {ok:true,results,examined,passed,pairCount:pairs.length,candidateStats,reason:results.length?"":"沒有符合套裝組合與硬性條件的配裝"};
+  // ---------------------------------------------------------------------------
+  // Search core, shared by optimize() and optimizeAsync().
+  //
+  // * Every disc is validated once, up front. The DFS never re-validates.
+  // * Panel totals are carried down the DFS as one Float64Array per depth
+  //   (copy-forward, never subtract), so there is no floating-point drift and the
+  //   sums are bit-identical to getDiscTotals().
+  // * A set pair is always exactly 4pc + 2pc, so its set bonus is constant for the
+  //   whole pair and is computed once.
+  // * A disc's score is additive, so candidates are sorted by score and a suffix
+  //   upper bound prunes against the current N-th best result (shared by all set
+  //   pairs). Pruning only removes builds that provably cannot enter the Top N.
+  // ---------------------------------------------------------------------------
+  const TOTAL_KEYS = Object.freeze(["hp_flat","atk_flat","def_flat","hp_pct","atk_pct","def_pct","cr_pct","cd_pct","ap_flat","pen_ratio","dmg_phys","dmg_fire","dmg_ice","dmg_elec","dmg_ether","dmg_wind","am_pct","er_pct","impact_pct"]);
+  const TOTAL_INDEX = Object.freeze(Object.fromEntries(TOTAL_KEYS.map((key, index) => [key, index])));
+  const EXTRA_KEYS = Object.freeze(["pen_ratio","dmg_phys","dmg_fire","dmg_ice","dmg_elec","dmg_ether","dmg_wind","am_pct","er_pct","impact_pct"]);
+
+  // Per-disc rules from validateBuild(), checked once per disc instead of per build.
+  function isValidDisc(disc) {
+    const slot = Number(disc && disc.slot);
+    if (!Number.isInteger(slot) || slot < 1 || slot > 6) return false;
+    if (!Array.isArray(disc.subs) || disc.subs.length !== 4) return false;
+    const ids = disc.subs.map(s => canonicalStatId(s.id));
+    if (new Set(ids).size !== 4) return false;
+    if (ids.includes(canonicalStatId(disc.main))) return false;
+    const rolls = disc.subs.reduce((sum, s) => sum + Number(s.count || 0), 0);
+    return rolls >= 4 && rolls <= 5;
   }
 
+  // Same contributions as getDiscTotals(), for a single disc.
+  function discTotalsVector(disc) {
+    const vector = new Float64Array(TOTAL_KEYS.length);
+    const main = (MAIN_STATS[disc.slot] || {})[disc.main];
+    if (main && Object.hasOwn(TOTAL_INDEX, main.key)) vector[TOTAL_INDEX[main.key]] += main.value;
+    for (const sub of disc.subs) {
+      const id = canonicalStatId(sub.id);
+      const value = SUBSTAT_VALUES[id];
+      if (value !== undefined && Object.hasOwn(TOTAL_INDEX, id)) vector[TOTAL_INDEX[id]] += value * (1 + Number(sub.count || 0));
+    }
+    return vector;
+  }
+
+  function discWeightedScore(disc, weights) {
+    let score = 0;
+    for (const sub of disc.subs) {
+      const id = canonicalStatId(sub.id);
+      score += (1 + Number(sub.count || 0)) * Number(weights[sub.id] ?? weights[id] ?? 0);
+    }
+    return score;
+  }
+
+  // Mirrors calculatePanel() (same operations, same order) but reads the running
+  // totals array and writes into a reusable object. Used only for constraint checks;
+  // reported results still go through calculatePanel().
+  function createPanelFiller(character, base, weapon, setBonuses) {
+    const I = TOTAL_INDEX;
+    const panelBase = { ...base };
+    if (["hp","atk","def","ap"].includes(weapon.baseStat)) {
+      panelBase[weapon.baseStat] = Number(panelBase[weapon.baseStat] || 0) + Number(weapon.baseValue || 0);
+    }
+    const wHp = Number(weapon.hp_pct || 0), wAtk = Number(weapon.atk_pct || 0), wDef = Number(weapon.def_pct || 0);
+    const bHp = Number(panelBase.hp), bAtk = Number(panelBase.atk), bDef = Number(panelBase.def);
+    const apBase = Number(panelBase.ap) + Number(weapon.ap_flat || 0);
+    const crBase = Number(base.cr) + Number(weapon.cr_pct || 0);
+    const cdBase = Number(base.cd) + Number(weapon.cd_pct || 0);
+    const s = setBonuses;
+    const isWan = character === "wan";
+    return function fill(out, d) {
+      out.hp = ceilPanelStat(bHp * (1 + (wHp + d[I.hp_pct] + s.hp_pct) / 100) + d[I.hp_flat]);
+      out.atk = floorPanelStat(bAtk * (1 + (wAtk + d[I.atk_pct] + s.atk_pct) / 100) + d[I.atk_flat]);
+      out.def = floorPanelStat(bDef * (1 + (wDef + d[I.def_pct] + s.def_pct) / 100) + d[I.def_flat]);
+      out.ap = roundHalfUp(apBase + d[I.ap_flat] + s.ap_flat);
+      out.cr = crBase + d[I.cr_pct] + s.cr_pct;
+      out.cd = cdBase + d[I.cd_pct] + s.cd_pct;
+      if (isWan) out.cr += out.cd * 0.35;
+      for (const key of EXTRA_KEYS) out[key] = d[I[key]];
+    };
+  }
+
+  // Returns { error } for unusable input, otherwise { search } where
+  // search.run(nodeBudget) advances the DFS (true when finished), so the sync and
+  // async entry points share one implementation.
+  function createSearch(input) {
+    const {discs,character,base,weapon,fourPieceSets,twoPieceSets,weights={},enabledStats=Object.keys(weights),constraints={},mainStatFilters={},excludedDiscIds=[],topN=10}=input||{};
+    if (!Array.isArray(discs)||!base||!weapon) return {error:{ok:false,reason:"缺少必要輸入資料",results:[]}};
+    const pairs=buildSetPairs(fourPieceSets||[],twoPieceSets||[]);
+    if (!pairs.length) return {error:{ok:false,reason:"請選擇不同的四件套與兩件套",results:[]}};
+    const excluded=new Set(excludedDiscIds),usable=discs.filter(d=>!excluded.has(d.id));
+    const pool=usable.filter(isValidDisc),invalidDiscCount=usable.length-pool.length;
+    const effectiveSubstats=getEffectiveSubstatIds(character,enabledStats,weights,constraints);
+    const {bySlot,candidateStats}=buildCandidatePools(pool,mainStatFilters,effectiveSubstats);
+    if([1,2,3,4,5,6].some(slot=>!bySlot[slot].length)) return {error:{ok:false,reason:"篩選後可用庫存缺少至少一個位置的驅動盤",results:[],candidateStats}};
+    const weightMap={}; for(const id of enabledStats) weightMap[canonicalStatId(id)]=Number(weights[id]??weights[canonicalStatId(id)]??0);
+    const weightOrder=[...new Set(enabledStats.map(canonicalStatId))].sort((a,b)=>{const wa=weightMap[a]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===a)]??0;const wb=weightMap[b]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===b)]??0;return wb-wa||a.localeCompare(b)});
+    const limit=Math.max(1,Number(topN)||10);
+
+    // Wrap each disc once; the caller's disc objects are never mutated.
+    const wrapped=new Map();
+    const wrap=d=>{let w=wrapped.get(d);if(!w){w={d,set:d.set,w:discWeightedScore(d,weightMap),vec:discTotalsVector(d)};wrapped.set(d,w);}return w;};
+
+    // One plan per set pair: score-sorted candidates per slot, suffix tables, bonus.
+    const plans=[];let totalLegal=0;
+    for(const pair of pairs){
+      const cand=[],hasFour=[],hasTwo=[];
+      for(let i=0;i<6;i++){
+        const list=bySlot[i+1].filter(d=>d.set===pair.fourPiece||d.set===pair.twoPiece).map(wrap);
+        list.sort((a,b)=>b.w-a.w);
+        cand.push(list);
+        hasFour.push(list.some(x=>x.set===pair.fourPiece));
+        hasTwo.push(list.some(x=>x.set===pair.twoPiece));
+      }
+      // Exact number of legal 4pc+2pc combinations for this pair.
+      let dp=[[1,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
+      for(const list of cand){
+        const n4=list.filter(x=>x.set===pair.fourPiece).length,n2=list.length-n4;
+        const next=[[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
+        for(let f=0;f<=4;f++)for(let t=0;t<=2;t++){
+          const v=dp[f][t];if(!v)continue;
+          if(f<4)next[f+1][t]+=v*n4;
+          if(t<2)next[f][t+1]+=v*n2;
+        }
+        dp=next;
+      }
+      const ways=dp[4][2];
+      if(!ways)continue;
+      totalLegal+=ways;
+      const sufFour=new Array(7).fill(0),sufTwo=new Array(7).fill(0),sufBest=new Array(7).fill(0);
+      for(let i=5;i>=0;i--){
+        sufFour[i]=sufFour[i+1]+(hasFour[i]?1:0);
+        sufTwo[i]=sufTwo[i+1]+(hasTwo[i]?1:0);
+        sufBest[i]=sufBest[i+1]+cand[i][0].w;
+      }
+      const setBonuses=getSetBonuses([
+        ...Array(4).fill({set:pair.fourPiece}),...Array(2).fill({set:pair.twoPiece})
+      ]);
+      plans.push({pair,cand,sufFour,sufTwo,sufBest,ub:sufBest[0],setBonuses,fill:createPanelFiller(character,base,weapon,setBonuses)});
+    }
+    // Most promising pairs first, so the Top-N cutoff tightens early.
+    plans.sort((a,b)=>b.ub-a.ub);
+
+    const hasConstraints=Object.values(constraints||{}).some(rule=>rule&&rule.enabled!==false);
+    const view={};
+    const K=TOTAL_KEYS.length;
+    const stack=Array.from({length:7},()=>new Float64Array(K));
+    const ptr=new Int32Array(6),fc=new Int8Array(7),tc=new Int8Array(7),acc=new Float64Array(7),sel=new Array(6);
+    const top=[];
+    let topFull=false,worstScore=-Infinity,evaluated=0,passed=0;
+    let planIdx=0,plan=null,depth=0,finished=false;
+    let cand,four,two,sufFour,sufTwo,sufBest;
+
+    function startNextPlan(){
+      if(planIdx<plans.length){
+        const p=plans[planIdx++];
+        if(topFull&&p.ub<worstScore-SCORE_EPS){planIdx=plans.length;} // plans are sorted by bound: the rest cannot qualify either
+        else{
+          plan=p;cand=p.cand;four=p.pair.fourPiece;two=p.pair.twoPiece;
+          sufFour=p.sufFour;sufTwo=p.sufTwo;sufBest=p.sufBest;
+          depth=0;ptr[0]=0;fc[0]=0;tc[0]=0;acc[0]=0;stack[0].fill(0);
+          return true;
+        }
+      }
+      finished=true;
+      return false;
+    }
+
+    function leaf(score){
+      evaluated++;
+      if(hasConstraints){
+        plan.fill(view,stack[6]);
+        if(!passesConstraints(view,constraints))return;
+      }
+      passed++;
+      const build=sel.map(w=>w.d);
+      const scored=scoreBuild(build,weightMap);
+      const stableId=build.map(d=>String(d.id)).sort().join("|");
+      const light={score:scored.score,tie:scored.tie,stableId};
+      if(topFull&&compareScoredBuilds(light,top[limit-1],weightOrder)>=0)return;
+      const result=calculatePanel(character,base,weapon,build);
+      if(!result.ok)return;
+      const item={stableId,score:scored.score,tie:scored.tie,scoreBreakdown:scored.byStat,panel:result.panel,discs:build,setPair:{...plan.pair},discTotals:result.discTotals,setBonuses:result.setBonuses};
+      let pos=top.length;
+      while(pos>0&&compareScoredBuilds(item,top[pos-1],weightOrder)<0)pos--;
+      top.splice(pos,0,item);
+      if(top.length>limit)top.pop();
+      topFull=top.length>=limit;
+      worstScore=top[top.length-1].score;
+    }
+
+    function run(budget){
+      let steps=0;
+      for(;;){
+        if(finished)return true;
+        if(!plan&&!startNextPlan())return true;
+        for(;;){
+          if(steps++>=budget)return false;
+          const list=cand[depth],i=ptr[depth];
+          if(i>=list.length){
+            depth--;
+            if(depth<0){plan=null;break;}
+            ptr[depth]++;
+            continue;
+          }
+          const w=list[i],next=depth+1,rem=6-next;
+          const nf=fc[depth]+(w.set===four?1:0),nt=tc[depth]+(w.set===two?1:0);
+          if(nf>4||nt>2||nf+rem<4||nt+rem<2||nf+sufFour[next]<4||nt+sufTwo[next]<2){ptr[depth]++;continue;}
+          const nacc=acc[depth]+w.w;
+          if(topFull&&nacc+sufBest[next]<worstScore-SCORE_EPS){ptr[depth]=list.length;continue;} // later discs score no higher
+          sel[depth]=w;
+          const src=stack[depth],dst=stack[next],vec=w.vec;
+          for(let k=0;k<K;k++)dst[k]=src[k]+vec[k];
+          if(next===6){leaf(nacc);ptr[depth]++;continue;}
+          fc[next]=nf;tc[next]=nt;acc[next]=nacc;ptr[next]=0;depth=next;
+        }
+      }
+    }
+
+    const progress=()=>({pair:planIdx,pairCount:plans.length,examined:evaluated,evaluated,passed});
+    function result(){
+      const results=[],seen=new Set();
+      for(const item of top){if(seen.has(item.stableId))continue;seen.add(item.stableId);results.push(item);if(results.length>=limit)break;}
+      return {ok:true,results,examined:totalLegal,evaluated,passed,pruned:Math.max(0,totalLegal-evaluated),pairCount:pairs.length,candidateStats,invalidDiscCount,reason:results.length?"":"沒有符合套裝組合與硬性條件的配裝"};
+    }
+    return {search:{run,progress,result,candidateStats,pairCount:pairs.length,totalLegal}};
+  }
+
+  function optimize(input) {
+    const created=createSearch(input);
+    if(created.error)return created.error;
+    created.search.run(Infinity);
+    return created.search.result();
+  }
+
+  // Cooperative version for the main thread: runs the same search in short time
+  // slices and yields between them. (A Web Worker would not need this.)
   async function optimizeAsync(input, options={}) {
     const onProgress=typeof options.onProgress==="function"?options.onProgress:()=>{};
     const shouldCancel=typeof options.shouldCancel==="function"?options.shouldCancel:()=>false;
-    const yieldEvery=Math.max(50,Number(options.yieldEvery)||500);
-    let visited=0, currentPair=0, cancelled=false;
-    const {discs,character,base,weapon,fourPieceSets,twoPieceSets,weights={},enabledStats=Object.keys(weights),constraints={},mainStatFilters={},excludedDiscIds=[],topN=10}=input||{};
-    if (!Array.isArray(discs)||!base||!weapon) return {ok:false,reason:"缺少必要輸入資料",results:[]};
-    const pairs=buildSetPairs(fourPieceSets||[],twoPieceSets||[]);
-    if (!pairs.length) return {ok:false,reason:"請選擇不同的四件套與兩件套",results:[]};
-    const excluded=new Set(excludedDiscIds),pool=discs.filter(d=>!excluded.has(d.id));
-    const effectiveSubstats=getEffectiveSubstatIds(character,enabledStats,weights,constraints);
-    const {bySlot,candidateStats}=buildCandidatePools(pool,mainStatFilters,effectiveSubstats);
-    if([1,2,3,4,5,6].some(slot=>!bySlot[slot].length)) return {ok:false,reason:"篩選後可用庫存缺少至少一個位置的驅動盤",results:[],candidateStats};
-    const weightMap={}; for(const id of enabledStats) weightMap[canonicalStatId(id)]=Number(weights[id]??weights[canonicalStatId(id)]??0);
-    const weightOrder=[...new Set(enabledStats.map(canonicalStatId))].sort((a,b)=>{const wa=weightMap[a]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===a)]??0;const wb=weightMap[b]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===b)]??0;return wb-wa||a.localeCompare(b)});
-    const limit=Math.max(1,Number(topN)||10),global=[]; let examined=0,passed=0;
-    for(const pair of pairs){
-      if(shouldCancel()){cancelled=true;break;}
-      currentPair++;
-      onProgress({pair:currentPair,pairCount:pairs.length,examined,passed});
-      // Build slot-local candidates once per set pair. This avoids scanning every
-      // inventory item at every DFS level when the inventory contains many sets.
-      const candidates={},hasFour={},hasTwo={},suffixFour={},suffixTwo={};
-      let possibleFourSlots=0,possibleTwoSlots=0,possibleAnySlots=0;
-      for(let slot=1;slot<=6;slot++){
-        candidates[slot]=bySlot[slot].filter(d=>d.set===pair.fourPiece||d.set===pair.twoPiece);
-        hasFour[slot]=candidates[slot].some(d=>d.set===pair.fourPiece);
-        hasTwo[slot]=candidates[slot].some(d=>d.set===pair.twoPiece);
-        if(hasFour[slot])possibleFourSlots++;
-        if(hasTwo[slot])possibleTwoSlots++;
-        if(hasFour[slot]||hasTwo[slot])possibleAnySlots++;
-      }
-      // Precompute suffix feasibility once; DFS no longer rescans candidate
-      // arrays at every node just to count which future slots can hold a set.
-      suffixFour[7]=0;suffixTwo[7]=0;
-      for(let slot=6;slot>=1;slot--){
-        suffixFour[slot]=suffixFour[slot+1]+(hasFour[slot]?1:0);
-        suffixTwo[slot]=suffixTwo[slot+1]+(hasTwo[slot]?1:0);
-      }
-      // A valid build needs four distinct slots available to the 4pc set
-      // and two distinct slots available to the 2pc set.
-      if(possibleFourSlots<4||possibleTwoSlots<2||possibleAnySlots<6)continue;
-      const pairTop=[],selected=[];
-      const visit=async (slot,fourCount,twoCount)=>{
-        visited++;
-        if(visited%yieldEvery===0){
-          if(shouldCancel()){cancelled=true;return;}
-          onProgress({pair:currentPair,pairCount:pairs.length,examined,passed});
-          await new Promise(resolve=>setTimeout(resolve,0));
-          if(shouldCancel()){cancelled=true;return;}
-        }
-        const remaining=7-slot;
-        if(fourCount>4||twoCount>2||fourCount+remaining<4||twoCount+remaining<2)return;
-        if(slot<=6&&(fourCount+suffixFour[slot]<4||twoCount+suffixTwo[slot]<2))return;
-        if(slot===7){
-          if(fourCount!==4||twoCount!==2)return;
-          examined++;
-          if(!validateBuild(selected).ok)return;
-          const result=calculatePanel(character,base,weapon,selected);
-          if(!result.ok||!passesConstraints({...result.panel,...result.discExtras},constraints))return;
-          passed++;
-          const scored=scoreBuild(selected,weightMap);
-          const item={stableId:selected.map(d=>String(d.id)).sort().join("|"),score:scored.score,tie:scored.tie,scoreBreakdown:scored.byStat,panel:result.panel,discs:selected.slice(),setPair:{...pair},discTotals:result.discTotals,setBonuses:result.setBonuses};
-          pairTop.push(item);pairTop.sort((a,b)=>compareScoredBuilds(a,b,weightOrder));if(pairTop.length>limit)pairTop.pop();
-          return;
-        }
-        for(const d of candidates[slot]){
-          const f=fourCount+(d.set===pair.fourPiece?1:0),t=twoCount+(d.set===pair.twoPiece?1:0);
-          if(f>4||t>2)continue;
-          selected.push(d);await visit(slot+1,f,t);selected.pop();
-          if(cancelled)return;
-        }
-      };
-      await visit(1,0,0);global.push(...pairTop);
-      onProgress({pair:currentPair,pairCount:pairs.length,examined,passed});
-      if(cancelled)break;
+    const sliceMs=Math.max(1,Number(options.sliceMs)||12);
+    const now=()=>(typeof performance!=="undefined"&&performance.now?performance.now():Date.now());
+    const created=createSearch(input);
+    if(created.error)return created.error;
+    const search=created.search;
+    let budget=Math.max(50,Number(options.yieldEvery)||2000);
+    for(;;){
+      if(shouldCancel())return {ok:false,cancelled:true,reason:"搜尋已取消",results:[],pairCount:search.pairCount,candidateStats:search.candidateStats,...(({examined,passed})=>({examined,passed}))(search.progress())};
+      onProgress(search.progress());
+      const startedAt=now();
+      const done=search.run(budget);
+      const elapsed=now()-startedAt;
+      if(done)break;
+      // Keep each slice near sliceMs so the UI stays responsive without a timer per node.
+      if(elapsed<sliceMs/2)budget*=2;else if(elapsed>sliceMs*2)budget=Math.max(50,Math.floor(budget/2));
+      await new Promise(resolve=>setTimeout(resolve,0));
     }
-    if(cancelled)return {ok:false,cancelled:true,reason:"搜尋已取消",results:[],examined,passed,pairCount:pairs.length,candidateStats};
-    global.sort((a,b)=>compareScoredBuilds(a,b,weightOrder));
-    const results=[],seen=new Set();
-    for(const item of global){if(seen.has(item.stableId))continue;seen.add(item.stableId);results.push(item);if(results.length>=limit)break;}
-    return {ok:true,results,examined,passed,pairCount:pairs.length,candidateStats,reason:results.length?"":"沒有符合套裝組合與硬性條件的配裝"};
+    onProgress(search.progress());
+    return search.result();
   }
 
   function calculateFlatSubstatWeights(base, weapon, weights) {
@@ -415,6 +527,7 @@
   root.ZZZOptimizer = Object.freeze({
     SET_EFFECTS, MAIN_STATS, SUBSTAT_VALUES, STAT_ALIASES, canonicalStatId, validateBuild, countSets, getSetBonuses, formatSetBonuses,
     getDiscTotals, calculatePanel, buildSetPairs, scoreBuild, compareScoredBuilds, passesConstraints, optimize, optimizeAsync, calculateFlatSubstatWeights,
+    getEffectiveSubstatIds, buildCandidatePools, isValidDisc,
     roundHalfUp, roundPanelStat, ceilPanelStat, floorPanelStat
   });
 })(window);
