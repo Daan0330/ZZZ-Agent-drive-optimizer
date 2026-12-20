@@ -592,3 +592,7 @@
 #optimizer-panel .result-card .stat-results{gap:5px;margin-top:8px}
 #optimizer-panel .result-card .stat-results>div{padding:7px 9px;gap:6px}
 #optimizer-panel .result-card .stat-results-pen{margin-top:4px!important}
+
+
+/* Optimizer result disc substats: tighten the two-column spacing */
+#optimizer-panel .result-disc .substats{column-gap:2px}
