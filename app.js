@@ -266,7 +266,8 @@ $("#backup-file").addEventListener("change",async e=>{const file=e.target.files?
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function fixedMain(slot){return slot<=3?MAIN[slot][0][0]:"hp_pct"}
 function mainLabel(slot,mainId){const x=(MAIN[slot]||[]).find(v=>v[0]===(mainId||fixedMain(slot)));const percent=["hp_pct","atk_pct","def_pct","cr","cd","pen_ratio","dmg_phys","dmg_fire","dmg_ice","dmg_elec","dmg_ether","dmg_wind","am","er","impact"].includes(x?.[0]);return x?x[1]+" +"+x[2]+(percent?"%":""):""}
-function formatSetBonuses(bonuses,separator="、"){return window.ZZZOptimizer.formatSetBonuses(bonuses,separator)}\nfunction formatBuildSetBonuses(item,separator="、"){const bonuses=Array.isArray(item?.discs)?window.ZZZOptimizer.getSetBonuses(item.discs):(item?.setBonuses||{});return formatSetBonuses(bonuses,separator)}
+function formatSetBonuses(bonuses,separator="、"){return window.ZZZOptimizer.formatSetBonuses(bonuses,separator)}
+function formatBuildSetBonuses(item,separator="、"){const bonuses=Array.isArray(item?.discs)?window.ZZZOptimizer.getSetBonuses(item.discs):(item?.setBonuses||{});return formatSetBonuses(bonuses,separator)}
 function statValueText(stat,rolls){const value=stat.value*rolls;const formatted=Number.isInteger(value)?String(value):String(Number(value.toFixed(2)));return formatted+(stat.id.endsWith("_pct")||["cr","cd"].includes(stat.id)?"%":"")}
 function subStatSummaryText(sub){const stat=STATS.find(x=>x.id===sub.id);if(!stat)return "";const rolls=1+Number(sub.count||0);return stat.name+" +"+Number(sub.count||0)+"（"+statValueText(stat,rolls)+"）"}
 function subStatSummary(sub){return esc(subStatSummaryText(sub))}
