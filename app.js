@@ -89,7 +89,7 @@ function otherIdsFor(id){return Object.keys(state.characters).filter(key=>key!==
 function openCharacterDialog(){$("#character-dialog").showModal()}
 function loadLocalFallback(){try{const saved=JSON.parse(localStorage.getItem("zzz-drive-data")||"null");applySavedData(saved)}catch(error){console.warn("Local backup could not be loaded",error)}renderAll()}
 async function load(){try{const db=await dbPromise;const tx=db.transaction("data","readonly");const req=tx.objectStore("data").get("app");req.onsuccess=()=>{if(req.result)applySavedData(req.result);else loadLocalFallback();renderAll()};req.onerror=loadLocalFallback}catch(e){loadLocalFallback()}}
-async function persist(){const data={discs:state.discs,assignments:state.assignments,characters:state.characters,optimizer:state.optimizer,history:state.history};try{const db=await dbPromise;const tx=db.transaction("data","readwrite");tx.objectStore("data").put(data,"app")}catch(e){localStorage.setItem("zzz-drive-data",JSON.stringify(data))}}
+async function persist(){const data={discs:state.discs,assignments:state.assignments,characters:state.characters,optimizer:state.optimizer,history:state.history};const serialized=JSON.stringify(data);try{const db=await dbPromise;await new Promise((resolve,reject)=>{const tx=db.transaction("data","readwrite");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error("IndexedDB transaction failed"));tx.onabort=()=>reject(tx.error||new Error("IndexedDB transaction aborted"));tx.objectStore("data").put(data,"app")});try{localStorage.setItem("zzz-drive-data",serialized)}catch(e){console.warn("Local backup could not be updated",e)}}catch(e){console.warn("IndexedDB save failed; using local backup",e);localStorage.setItem("zzz-drive-data",serialized)}}
 function backupPayload(){return {format:"zzz-drive-optimizer-backup",version:1,exportedAt:new Date().toISOString(),data:{discs:state.discs,assignments:state.assignments,characters:state.characters,optimizer:state.optimizer,history:state.history}}}
 function downloadBackup(){const blob=new Blob([JSON.stringify(backupPayload(),null,2)],{type:"application/json"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="zzz-drive-backup-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url)}
 
@@ -604,7 +604,7 @@ $("#optimizer-panel").addEventListener("click",async e=>{
  if(result.cancelled){status.textContent="已取消搜尋；未將未完成結果加入歷史紀錄。";return;}
  state.optimizerResults={character:c,result};
  state.history.unshift({id:"run-"+Date.now(),character:c,createdAt:Date.now(),config:JSON.parse(JSON.stringify(cfg)),result:JSON.parse(JSON.stringify(result))});
- state.history=state.history.slice(0,20);persist();renderOptimizer();requestAnimationFrame(()=>requestAnimationFrame(()=>$("#optimizer-results")?.scrollIntoView({behavior:"smooth",block:"start"})));
+ state.history=state.history.slice(0,20);await persist();renderOptimizer();requestAnimationFrame(()=>requestAnimationFrame(()=>$("#optimizer-results")?.scrollIntoView({behavior:"smooth",block:"start"})));
 });
 
 
