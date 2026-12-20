@@ -86,10 +86,16 @@
   // A 4-piece set receives its 2-piece bonus once, not twice.
   function getSetBonuses(discs) {
     const counts = countSets(discs);
-    const result = { hp_pct:0, atk_pct:0, def_pct:0, cr_pct:0, cd_pct:0, ap_flat:0 };
+    // Initialize every stat used by any 2-piece effect, not only panel stats.
+    // This prevents undefined + value from producing NaN for extra stats.
+    const keys = new Set(Object.values(SET_EFFECTS).flatMap(effects => Object.keys(effects)));
+    const result = Object.fromEntries([...keys].map(key => [key, 0]));
     for (const [name,count] of Object.entries(counts)) {
-      if (count >= 2 && SET_EFFECTS[name]) {
-        for (const [key,value] of Object.entries(SET_EFFECTS[name])) result[key] += value;
+      const effects = SET_EFFECTS[name];
+      if (count >= 2 && effects) {
+        for (const [key,value] of Object.entries(effects)) {
+          result[key] = (Number.isFinite(Number(result[key])) ? Number(result[key]) : 0) + Number(value);
+        }
       }
     }
     return result;
@@ -103,10 +109,11 @@
     dmg_aftershock_dash:"追加攻擊／衝刺攻擊傷害", daze_pct:"攻擊造成的失衡值", dmg_basic:"普通攻擊傷害"
   });
   function formatSetBonuses(bonuses, separator="、") {
-    return Object.entries(bonuses || {}).filter(([, value]) => Number(value) !== 0).map(([key, value]) => {
+    return Object.entries(bonuses || {}).filter(([, value]) => value !== null && value !== "" && Number.isFinite(Number(value)) && Number(value) !== 0).map(([key, value]) => {
       const label = SET_BONUS_LABELS[key] || key;
       const unit = key === "ap_flat" ? "點" : "%";
-      return label + " +" + value + unit;
+      const amount = Number(value);
+      return label + " " + (amount > 0 ? "+" : "") + amount + unit;
     }).join(separator);
   }
 
