@@ -513,7 +513,7 @@ $("#optimizer-panel").addEventListener("change",e=>{
  if(e.target.id==="optimizer-character-select"){saveOptimizerConfig();state.optimizerCharacter=e.target.value;state.optimizerResults=null;renderOptimizer();return;}
  if(e.target.matches("input,select")&&!e.target.matches("[data-weight-name]"))saveOptimizerConfig();
 });
-$("#optimizer-panel").addEventListener("click",async e=>{
+document.addEventListener("click",async e=>{
  const removeSetButton=e.target.closest("[data-remove-set]");
   if(removeSetButton){const cfg=state.optimizer[activeOptimizerCharacter()],key=removeSetButton.dataset.removeSet==="four"?"fourPieceSets":"twoPieceSets";cfg[key]=(cfg[key]||[]).filter(name=>name!==removeSetButton.dataset.setName);await persist();renderOptimizer();return;}
  const copyButton=e.target.closest("[data-copy-result]");
