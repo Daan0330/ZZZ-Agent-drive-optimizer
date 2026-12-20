@@ -207,9 +207,9 @@
     return true;
   }
 
-  // Build the set of substats that can contribute to this character's current
-  // optimization goals. A minimum panel constraint makes its contributing
-  // substats relevant even when they have no ranking weight.
+  // Build one shared set of substats that matter to ranking or panel constraints.
+  // Both minimum and maximum constraints are included. Wan's CR conversion is
+  // handled here so CD is recognized whenever CR is constrained or weighted.
   function getEffectiveSubstatIds(character, enabledStats, weights, constraints) {
     const effective = new Set();
     for (const id of enabledStats || []) {
@@ -221,25 +221,37 @@
       hp: ["hp_pct", "hp_flat"], atk: ["atk_pct", "atk_flat"],
       def: ["def_pct", "def_flat"], cr: ["cr_pct"], cd: ["cd_pct"], ap: ["ap_flat"], pen_flat: ["pen_flat"]
     };
+    let hasActiveMaxConstraint = false;
     for (const [stat, rule] of Object.entries(constraints || {})) {
-      if (!rule || rule.enabled === false || rule.min === "" || rule.min == null || !Number.isFinite(Number(rule.min))) continue;
+      if (!rule || rule.enabled === false) continue;
+      const hasMin = rule.min !== "" && rule.min != null && Number.isFinite(Number(rule.min));
+      const hasMax = rule.max !== "" && rule.max != null && Number.isFinite(Number(rule.max));
+      if (!hasMin && !hasMax) continue;
       for (const id of constraintSubstats[stat] || []) effective.add(id);
+      if (hasMax) hasActiveMaxConstraint = true;
     }
-    // Wan's character-specific conversion: whenever CR is an optimization goal,
-    // CD is also effective because it contributes to the calculated CR panel.
+    // Wan's character-specific conversion: CD contributes to the CR panel.
     if (character === "wan" && effective.has("cr_pct")) effective.add("cd_pct");
-    return effective;
+    return { ids: effective, hasActiveMaxConstraint };
   }
 
-  function buildCandidatePools(pool, mainStatFilters, effectiveSubstats) {
+  function buildCandidatePools(pool, mainStatFilters, effectiveSubstats, preserveNeutralCandidates = false) {
     const bySlot = {}, candidateStats = {};
     for (let slot = 1; slot <= 6; slot++) {
       const available = pool.filter(d => Number(d.slot) === slot && (!mainStatFilters[slot] || d.main === mainStatFilters[slot]));
-      const candidates = slot <= 3
+      // A maximum constraint reverses the usual pruning assumption: a disc with
+      // none of the target substats may be needed to avoid exceeding the maximum.
+      // Keep every 1-3 candidate in that case to preserve search completeness.
+      const shouldFilter = slot <= 3 && !preserveNeutralCandidates;
+      const candidates = shouldFilter
         ? available.filter(d => Array.isArray(d.subs) && d.subs.some(sub => effectiveSubstats.has(canonicalStatId(sub.id))))
         : available;
       bySlot[slot] = candidates;
-      candidateStats[slot] = { before: available.length, after: candidates.length, excluded: available.length - candidates.length, filtered: slot <= 3 };
+      candidateStats[slot] = {
+        before: available.length, after: candidates.length,
+        excluded: available.length - candidates.length, filtered: shouldFilter,
+        preservedForMaxConstraint: slot <= 3 && preserveNeutralCandidates
+      };
     }
     return { bySlot, candidateStats };
   }
@@ -333,8 +345,8 @@
     if (!pairs.length) return {error:{ok:false,reason:"請選擇不同的四件套與兩件套",results:[]}};
     const excluded=new Set(excludedDiscIds),usable=discs.filter(d=>!excluded.has(d.id));
     const pool=usable.filter(isValidDisc),invalidDiscCount=usable.length-pool.length;
-    const effectiveSubstats=getEffectiveSubstatIds(character,enabledStats,weights,constraints);
-    const {bySlot,candidateStats}=buildCandidatePools(pool,mainStatFilters,effectiveSubstats);
+    const effective=getEffectiveSubstatIds(character,enabledStats,weights,constraints);
+    const {bySlot,candidateStats}=buildCandidatePools(pool,mainStatFilters,effective.ids,effective.hasActiveMaxConstraint);
     if([1,2,3,4,5,6].some(slot=>!bySlot[slot].length)) return {error:{ok:false,reason:"篩選後可用庫存缺少至少一個位置的驅動盤",results:[],candidateStats}};
     const weightMap={}; for(const id of enabledStats) weightMap[canonicalStatId(id)]=Number(weights[id]??weights[canonicalStatId(id)]??0);
     const weightOrder=[...new Set(enabledStats.map(canonicalStatId))].sort((a,b)=>{const wa=weightMap[a]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===a)]??0;const wb=weightMap[b]??weightMap[Object.keys(STAT_ALIASES).find(k=>STAT_ALIASES[k]===b)]??0;return wb-wa||a.localeCompare(b)});

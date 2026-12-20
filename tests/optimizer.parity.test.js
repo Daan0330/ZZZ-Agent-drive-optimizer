@@ -83,7 +83,7 @@ function referenceSearch(input, { collectAll = false } = {}) {
   const excluded = new Set(excludedDiscIds);
   const pool = discs.filter(d => !excluded.has(d.id));
   const effective = O.getEffectiveSubstatIds(character, enabledStats, weights, constraints);
-  const { bySlot } = O.buildCandidatePools(pool, mainStatFilters, effective);
+  const { bySlot } = O.buildCandidatePools(pool, mainStatFilters, effective.ids, effective.hasActiveMaxConstraint);
   const weightMap = {};
   for (const id of enabledStats) weightMap[O.canonicalStatId(id)] = Number(weights[id] ?? weights[O.canonicalStatId(id)] ?? 0);
   const weightOrder = [...new Set(enabledStats.map(O.canonicalStatId))].sort((a, b) => (weightMap[b] ?? 0) - (weightMap[a] ?? 0) || a.localeCompare(b));
@@ -188,6 +188,27 @@ const cases = run();
   assert.equal(O.optimize(input).results.length, 1, "pen_flat minimum that is met must pass");
   input.constraints.pen_flat.min = 109;
   assert.equal(O.optimize(input).results.length, 0, "pen_flat minimum that is not met must reject");
+}
+
+// Regression: with a maximum constraint active, slot 1-3 discs that carry none of the
+// target substats must NOT be pre-filtered away (they may be needed to stay under the cap).
+{
+  const slots = { 1: "hp_flat", 2: "atk_flat", 3: "def_flat", 4: "hp_pct", 5: "atk_pct", 6: "def_pct" };
+  const discs = [1, 2, 3, 4, 5, 6].map(slot => ({
+    id: "max-" + slot, slot, set: slot <= 4 ? "星之碑" : "棘刺玫瑰", main: slots[slot],
+    subs: [{ id: "cr", count: 1 }, { id: "cd", count: 1 }, { id: "ap", count: 1 }, { id: "pen", count: 1 }]
+  }));
+  const input = {
+    discs, character: "dan", base: { hp: 10000, atk: 1000, def: 800, ap: 100, cr: 5, cd: 50 }, weapon: {},
+    fourPieceSets: ["星之碑"], twoPieceSets: ["棘刺玫瑰"], weights: { atk_pct: 1 }, enabledStats: ["atk_pct"], constraints: {}
+  };
+  // No disc in slots 1-3 has atk_pct, so the ordinary filter removes them all.
+  assert.equal(O.optimize(input).ok, false, "without a max constraint the 1-3 prefilter still applies");
+  input.constraints = { def: { enabled: true, max: 100000 } };
+  const kept = O.optimize(input);
+  assert.equal(kept.ok, true, "a max constraint must preserve slot 1-3 candidates");
+  assert.equal(kept.results.length, 1);
+  assert.equal(kept.candidateStats[1].preservedForMaxConstraint, true);
 }
 
 console.log("optimizer parity tests passed (" + cases.length + " randomized cases)");
